@@ -5,7 +5,7 @@ const FIG = path.join(__dirname, "figs");
 const OUT = path.join(__dirname, "D4RT_簡報.pptx");
 const FONT = "Noto Sans CJK TC";
 const INK = "202124", BODY = "3C4043", GRAY = "80868B";
-const SIZES = { "fig1.png":[727,725], "fig2.png":[1409,570], "fig3.png":[751,475], "fig4.png":[1435,810], "table1.png":[728,363], "table6.png":[759,357], "table2.png":[609,331] };
+const SIZES = { "fig1.png":[727,725], "fig2.png":[1409,570], "fig3.png":[751,475], "fig4.png":[1435,810], "table1.png":[728,363], "table6.png":[759,357], "table2.png":[609,331], "table4.png":[1249,404] };
 const pres = new pptxgen();
 pres.layout = "LAYOUT_16x9"; // 10 x 5.625 in, like Google Slides
 pres.title = "Efficiently Reconstructing Dynamic Scenes One D4RT at a Time";
@@ -29,9 +29,16 @@ function rich(parts){return parts.map(p=>typeof p==="string"?{text:p}:{text:p[0]
  s.addText("報告人：第 17 組　廖晢勛 B1229009、林威宇 B1229010",{x:0.45,y:4.35,w:9.1,h:0.3,fontFace:FONT,fontSize:13,color:INK,margin:0});
  s.addText("Project page: https://d4rt-paper.github.io/",{x:0.45,y:4.7,w:9.1,h:0.25,fontFace:FONT,fontSize:10,color:GRAY,margin:0});}
 
+// helpers for this deck
+function head2(s,t,x,y,w){s.addText(t,{x,y,w,h:0.3,fontFace:FONT,fontSize:15,bold:true,color:INK,margin:0});}
+function note(s,t,x,y,w,h){s.addText(t,{x,y,w,h:h||0.22,fontFace:FONT,fontSize:9,color:GRAY,margin:0,valign:"top"});}
+const ZHIHU="知乎專欄文章：zhuanlan.zhihu.com/p/1982152380603712066";
+
 // 2 task
 {const s=slide(2); title(s,"Task - 動態 4D 重建");
- bullets(s,["影片裡的東西會動，相機也在動","想要的不只是 depth，還有：",["每個點之後跑去哪（3D track）",1],["每一幀（frame）的相機 pose、intrinsics",1],"3D + 時間 → 論文叫 4D reconstruction","輸入：一般的單鏡頭影片（monocular video）"],{x:0.45,y:1.05,w:4.3,h:3.8,fs:15});
+ bullets(s,["影片裡的東西會動，相機也在動","想要的不只是深度（depth），還有：",["每個點之後跑去哪（3D track）",1],["每一幀（frame）的相機姿態（pose）和內參（intrinsics）",1],
+  "3D + 時間 → 4D 重建（4D reconstruction）","輸入：一般的單鏡頭影片（monocular video）",
+  "應用（applications）：機器人導航（robot navigation）、自動駕駛（autonomous driving）、AR/VR"],{x:0.45,y:1.0,w:4.4,h:4.1,fs:14});
  img(s,"fig1.png",4.95,0.95,4.6,4.3); cite(s);}
 
 // 3 motivation
@@ -45,58 +52,79 @@ function rich(parts){return parts.map(p=>typeof p==="string"?{text:p}:{text:p[0]
  s.addText("Table 2：只有 D4RT 六項都有",{x:5.35,y:1.3+4.3*331/609+0.12,w:4.3,h:0.25,fontFace:FONT,fontSize:10,color:GRAY,margin:0,align:"center"});
  cite(s);}
 
-// 4 goal
-{const s=slide(4); title(s,"Goal - D4RT 想做到什麼");
- s.addText("D4RT = Dynamic 4D Reconstruction and Tracking",{x:0.45,y:0.95,w:9.1,h:0.3,fontFace:FONT,fontSize:14,color:BODY,margin:0});
- s.addText("「影片裡的某個像素，在任意時間、從某一台相機看過去，它的 3D 位置在哪？」",{x:0.45,y:1.4,w:9.1,h:0.7,fontFace:FONT,fontSize:17,color:INK,margin:[0,14,0,14],valign:"middle",fill:{color:"F1F3F4"}});
- s.addText("原文：“Where is a given pixel from the video located in 3D space at an arbitrary time, as viewed from a chosen camera?”（Google DeepMind 部落格，2026/1/22）",{x:0.45,y:2.2,w:9.1,h:0.4,fontFace:FONT,fontSize:9.5,color:GRAY,margin:0,valign:"top"});
- bullets(s,["把整段影片編碼（encode）成一個統一的場景表示（scene representation）F","一個輕量的 decoder，每個 query 獨立：要哪個點就問哪個點","深度（depth）、3D track、點雲（point cloud）、相機參數（camera parameters）→ 同一個介面（interface）","準確度（accuracy）維持 state of the art，速度快 18–300 倍（論文）"],{x:0.45,y:2.8,w:9.1,h:2.4,fs:16});
+// 4 idea
+{const s=slide(4); title(s,"Idea - 從「全部解碼」到「按需查詢」");
+ head2(s,"以前：全部解碼（dense decoding）",0.45,1.0,4.4);
+ bullets(s,["一次回答「所有地方、所有東西的幾何」","每一幀、每個像素都要解碼（decode）","每種輸出各配一個 head"],{x:0.45,y:1.4,w:4.4,h:1.4,fs:14});
+ head2(s,"D4RT：按需查詢（query on demand）",5.15,1.0,4.4);
+ bullets(s,["先看完整段影片，存成場景表示（scene representation）F","像查資料庫（database）：要哪個點就問哪個點","所有輸出共用一個小 decoder"],{x:5.15,y:1.4,w:4.4,h:1.4,fs:14});
+ s.addText("「影片裡的某個像素，在任意時間、從某一台相機看過去，它的 3D 位置在哪？」",{x:0.45,y:3.0,w:9.1,h:0.62,fontFace:FONT,fontSize:16,color:INK,margin:[0,14,0,14],valign:"middle",fill:{color:"F1F3F4"}});
+ note(s,"原文：“Where is a given pixel from the video located in 3D space at an arbitrary time, as viewed from a chosen camera?”（Google DeepMind 部落格，2026/1/22）",0.45,3.68,9.1,0.4);
+ s.addText("D4RT（唸作 dart）= Dynamic 4D Reconstruction and Tracking",{x:0.45,y:4.3,w:9.1,h:0.3,fontFace:FONT,fontSize:14,color:BODY,margin:0});
  cite(s);}
 
 // 5 method
-{const s=slide(5); title(s,"Method");
- bullets(s,["Encoder 把整段影片讀成 global scene representation F（只算一次）","Decoder 很小，每個 query 各自對 F 做 cross-attention，輸出一個 3D 點 P"],{x:0.45,y:0.95,w:9.1,h:0.8,fs:13});
- img(s,"fig2.png",0.45,1.8,9.1,3.45); cite(s);}
+{const s=slide(5); title(s,"Method - 編碼全局、解碼任意");
+ bullets(s,["編碼器 Encoder（ViT-g，約 1B 參數）：整段影片 → 全域場景表示（global scene representation）F，只算一次",
+  "解碼器 Decoder（8 層 cross-attention，144M 參數）：每個 query 去 F 裡找答案 → 3D 點 P",
+  ["query token =（u, v）的傅立葉特徵（Fourier features）+ 3 個時間嵌入（time embeddings）+ 9×9 局部影像塊（local RGB patch）",1]],{x:0.45,y:0.95,w:9.1,h:1.1,fs:13});
+ img(s,"fig2.png",0.45,2.1,9.1,3.1); cite(s);}
 
 // 6 query
-{const s=slide(6); title(s,"Query");
- s.addText("q = (u, v, t_src, t_tgt, t_cam)　→　P = D(q, F)",{x:0.45,y:1.05,w:9.1,h:0.5,fontFace:FONT,fontSize:20,color:INK,margin:0});
- bullets(s,["(u, v)：畫面上的位置（pixel coordinates）","t_src：這個點在哪一幀被看到（source frame）","t_tgt：想知道它在哪個時間的位置（target time）","t_cam：答案用哪一幀的相機座標表示（camera coordinates）","三個時間可以不一樣，所以物體在動也問得到"],{x:0.45,y:1.85,w:9.1,h:3.0,fs:17});
- s.addText("Encoder 約 10 億（1B）參數（parameters），decoder 1.44 億（144M）參數",{x:0.45,y:4.75,w:9.1,h:0.25,fontFace:FONT,fontSize:11,color:GRAY,margin:0}); cite(s);}
+{const s=slide(6); title(s,"Query - 五個數字、三個好處");
+ s.addText("q = (u, v, t_src, t_tgt, t_cam)　→　P = D(q, F)",{x:0.45,y:0.98,w:9.1,h:0.5,fontFace:FONT,fontSize:20,color:INK,margin:0});
+ head2(s,"五個數字",0.45,1.75,4.4);
+ bullets(s,["(u, v)：畫面上的位置（pixel coordinates）","t_src：在哪一幀被看到（source frame）","t_tgt：想知道哪個時間的位置（target time）","t_cam：用哪一幀的相機座標表示（camera coordinates）"],{x:0.45,y:2.15,w:4.4,h:2.9,fs:14});
+ head2(s,"三個好處",5.15,1.75,4.4);
+ bullets(s,["時空解耦（disentangle space & time）",["三個時間各自設，物體在動也問得到",1],"獨立解碼（independent decoding）",["query 之間不互相看 → 可平行（parallel）計算",1],["訓練時每段影片只抽 2048 個 query",1],"任務統一（unified tasks）",["換一種問法 = 換一個任務（下一頁）",1]],{x:5.15,y:2.15,w:4.4,h:3.0,fs:14});
+ cite(s);}
 
 // 7 one decoder
-{const s=slide(7); title(s,"Method - 一個 decoder 做很多事");
- img(s,"table1.png",0.3,1.0,5.2,3.4);
- bullets(s,["Depth：三個時間都同一幀（frame），取 Z","Point cloud：t_cam 固定","3D track：t_tgt = t_cam 從 1 走到 T","Extrinsics：同一批點問兩個相機座標，用 Umeyama 解","Intrinsics：從 3D 點反推 focal length","沒有另外的 camera head"],{x:5.7,y:1.05,w:3.95,h:4.0,fs:13});
+{const s=slide(7); title(s,"Method - 一個 decoder 做所有任務");
+ img(s,"table1.png",0.3,1.1,4.75,3.4);
+ bullets(s,["3D 軌跡（point track）：固定一點，t_tgt = t_cam 走過每一幀","點雲（point cloud）：所有像素，t_src = t_tgt 走過每一幀，t_cam 固定","深度（depth）：三個時間都 = i，取 Z",
+  "外參（extrinsics）：同一批點、同一時間 i，分別用相機 i 和相機 j 的座標問 → Umeyama（一次 SVD）解剛體變換（rigid transform）",
+  "內參（intrinsics）：針孔模型（pinhole）反推焦距（focal length），取中位數（median）","沒有另外的 camera head"],{x:5.2,y:1.0,w:4.45,h:4.2,fs:12.5});
  cite(s);}
 
-// 8 qualitative
-{const s=slide(8); title(s,"Experiments");
- s.addText("Qualitative：MegaSaM 天鵝（swan）重複、π³ 花（flower）沒重建出來、SpatialTrackerV2 被擋住（occluded）的地方有洞（holes）",{x:0.45,y:0.9,w:9.1,h:0.45,fontFace:FONT,fontSize:12,color:BODY,margin:0,valign:"top"});
- img(s,"fig4.png",0.3,1.42,9.4,3.85); cite(s);}
+// 8 all pixels
+{const s=slide(8); title(s,"Method - 追蹤所有像素");
+ bullets(s,["笨方法：每個像素 × 每一對時間都問 → O(T²HW) 個 query","Algorithm 1：佔用格（occupancy grid）記住追蹤過的像素","只從還沒走過的像素開始新軌跡","約快 5–15 倍",
+  "Figure 4：",["MegaSaM：天鵝（swan）重複",1],["π³：花（flower）沒重建出來",1],["SpatialTrackerV2：只從一幀追 → 被擋住（occluded）的地方有洞（holes）",1],["D4RT：所有像素都重建，沒有洞",1]],{x:0.45,y:1.0,w:3.8,h:4.2,fs:13});
+ img(s,"fig4.png",4.35,1.25,5.35,4.1); cite(s);}
 
 // 9 speed
-{const s=slide(9); title(s,"Experiments - speed");
+{const s=slide(9); title(s,"Experiments - 速度");
  img(s,"fig3.png",0.25,0.95,5.7,4.2);
- bullets(s,["Pose > 200 FPS（一張 A100）","VGGT 的 9 倍、MegaSaM 的 100 倍","Table 3：維持 24 FPS 時能算的完整 3D track 數",["D4RT 1,570",1],["STv2 84、DELTA 5",1],"論文說快 18–300 倍（18–300× faster）"],{x:6.05,y:1.1,w:3.65,h:3.9,fs:14});
+ bullets(s,["姿態估計（pose estimation）> 200 FPS（一張 A100）","VGGT 的 9 倍、MegaSaM 的 100 倍","Table 3：維持 24 FPS 時能算的完整 3D 軌跡數",["D4RT 1,570",1],["STv2 84、DELTA 5",1],
+  "論文說快 18–300 倍（18–300× faster）","部落格：1 分鐘影片，一顆 TPU 約 5 秒","為什麼快：decoder 小 + 只算有問的點"],{x:6.05,y:1.0,w:3.65,h:4.2,fs:13});
  cite(s);}
 
-// 10 pose
-{const s=slide(10); title(s,"Experiments - camera pose");
- img(s,"table6.png",0.25,0.95,6.0,4.2);
- bullets(s,["大部分欄位（columns）最好","Re10K AUC 83.5（π³ 78.7）","ScanNet RPE-R：π³ 0.291 比 D4RT 0.302 好","Tracking 的 ADT、Bonn depth 也有別的方法比較好"],{x:6.4,y:1.1,w:3.3,h:3.9,fs:14});
+// 10 accuracy
+{const s=slide(10); title(s,"Experiments - 準確度");
+ img(s,"table4.png",0.45,0.92,9.1,2.3);
+ note(s,"Table 4：TAPVid-3D 3D 追蹤；上半沒給真實內參，下半有給（w/ GT intrinsics）",0.45,3.25,9.1);
+ head2(s,"比較好的地方",0.45,3.55,4.4);
+ bullets(s,["3D 追蹤（Table 4，有真實內參，APD3D↑）：D4RT 0.410 / 0.408 / 0.498，STv2 0.275 / 0.404 / 0.270","點雲（Table 5，Sintel L1↓）：0.768，π³ 1.139","相機（Table 6，Re10K AUC↑）：83.5，π³ 78.7"],{x:0.45,y:3.88,w:4.45,h:1.4,fs:11});
+ head2(s,"沒贏的地方",5.15,3.55,4.4);
+ bullets(s,["ADT、沒給真實內參：STv2 AJ 0.260 > D4RT 0.240","Bonn 深度（AbsRel↓）：π³ 0.033 < D4RT 0.036","ScanNet 旋轉誤差（RPE-R↓）：π³ 0.291 < D4RT 0.302"],{x:5.15,y:3.88,w:4.45,h:1.4,fs:11});
  cite(s);}
 
-// 11 limitations
-{const s=slide(11); title(s,"Limitations");
- bullets(s,["論文正文（main text）沒有獨立的 limitation 章節，以下部分是我們的想法",
-  "重建（reconstruction），不是生成（generation）：query 都從影片裡的 pixel 出發，整段沒拍到的地方（例如背面）給不出來",["我們的推論，論文沒寫",1],
-  "論文和專案頁（project page）都沒看到官方 code / model；訓練有用內部資料（internal datasets）",["只用公開資料（public data）的結果在附錄（appendix），正文沒有",1],
-  "訓練是 48 幀（frames）、256×256 的短片段（clips），長影片、高解析度（resolution）沒分析",
-  "一致性（consistency）是 F 隱含（implicitly）學出來的，沒有明確的幾何約束（geometric constraints），出錯時比較難解釋（我們的想法）"],{x:0.45,y:1.0,w:9.1,h:4.2,fs:15});}
+// 11 limitations & outlook
+{const s=slide(11); title(s,"Limitations & Outlook");
+ head2(s,"限制（Limitations）",0.45,1.0,5.3);
+ note(s,"論文正文沒有獨立的 limitation 章節，以下是我們整理的",0.45,1.32,5.3);
+ bullets(s,["不是每一項都第一（ADT、Bonn、ScanNet RPE-R）","重建（reconstruction）不是生成（generation）：沒拍到的地方給不出來（我們的推論）","沒有官方 code / model；訓練用了內部資料（internal datasets）",
+  "只訓練 48 幀（frames）、256×256；長影片、高解析度（resolution）沒分析","劇烈的非剛性形變（non-rigid deformation）、長時間遮擋（long-term occlusion）還有進步空間（知乎文章作者的看法）"],{x:0.45,y:1.62,w:5.3,h:3.6,fs:13});
+ head2(s,"展望（Outlook）",6.05,1.0,3.6);
+ note(s,"知乎文章作者的看法",6.05,1.32,3.6);
+ bullets(s,["夠快 → 即時（real-time）機器人感知、手機 AR","結合語言（language）查詢：「紅色盒子第 3 秒在哪？」","結合語意理解（semantics）、物體分割（instance segmentation）"],{x:6.05,y:1.62,w:3.6,h:3.6,fs:13});
+ note(s,ZHIHU,5.2,5.3,4.4);}
 
 // 12 summary
 {const s=slide(12); title(s,"Summary");
- bullets(s,["Encoder 先把影片讀成 F，小的 decoder 再回答 query","Depth、point cloud、3D track、camera 都用同一套 query 得到","速度比之前的方法快很多（Fig. 3、Table 3）","準確度（accuracy）大部分最好，但有幾項輸給 π³、SpatialTrackerV2"],{x:0.45,y:1.1,w:9.1,h:3.5,fs:18});}
+ bullets(s,["編碼全局、解碼任意（encode globally, decode anything）","從「全部解碼」到「按需查詢」（query on demand）","深度、點雲、3D 軌跡、相機：同一個 query 介面（interface）",
+  "速度快很多：pose > 200 FPS，追蹤快 18–300 倍","準確度（accuracy）大部分最好，但不是每一格都贏","query 之間獨立反而比較好 → decoder 像「讀數器」（reader）"],{x:0.45,y:1.05,w:9.1,h:4.0,fs:17});
+ note(s,"「讀數器」的說法出自"+ZHIHU,0.45,5.3,9.1);}
 
 pres.writeFile({fileName:OUT}).then(()=>console.log("wrote",OUT));
