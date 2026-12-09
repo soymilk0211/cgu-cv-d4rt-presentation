@@ -11,7 +11,7 @@
 
 ## 參考資料
 
-投影片的講法參考了兩篇非論文的文章，數字一律以論文表格為準：
+投影片和講稿的重點用詞照論文原文（英文，括號附中文）；以下兩篇非論文的文章只用在少數地方（第 2、9 頁的部落格內容，第 3 頁「組合拳」、第 11 頁和講稿最後的白話補充），數字一律以論文表格為準：
 
 - Google DeepMind 部落格〈D4RT: Teaching AI to see the world in four dimensions〉（2026/1/22）：https://deepmind.google/blog/d4rt-teaching-ai-to-see-the-world-in-four-dimensions/
 - 知乎專欄文章：https://zhuanlan.zhihu.com/p/1982152380603712066
