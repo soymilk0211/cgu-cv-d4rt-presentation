@@ -26,10 +26,12 @@ function rich(parts){return parts.map(p=>typeof p==="string"?{text:p}:{text:p[0]
  s.addText("Chuhan Zhang, Guillaume Le Moing, Skanda Koppula, Ignacio Rocco, Liliane Momeni, Junyu Xie, Shuyang Sun, Rahul Sukthankar, Joëlle K. Barral, Raia Hadsell, Zoubin Ghahramani, Andrew Zisserman, Junlin Zhang, Mehdi S. M. Sajjadi",{x:0.45,y:2.3,w:9.1,h:0.7,fontFace:FONT,fontSize:11,color:BODY,margin:0,valign:"top"});
  s.addText([{text:"D4RT 唸作 dart（飛鏢）",options:{bold:true}},{text:"＝ Dynamic 4D Reconstruction and Tracking"}],{x:0.45,y:1.62,w:9.1,h:0.3,fontFace:FONT,fontSize:14,color:BODY,margin:0});
  s.addText("One D4RT at a Time：一次射一支飛鏢 ＝ 一次問一個點（我們的理解；論文圖中的 query 都畫成飛鏢）",{x:0.45,y:1.95,w:9.1,h:0.22,fontFace:FONT,fontSize:9,color:GRAY,margin:0});
- s.addText("Google DeepMind, University College London, University of Oxford",{x:0.45,y:3.02,w:9.1,h:0.25,fontFace:FONT,fontSize:11,color:BODY,margin:0});
- s.addText("CVPR 2026 (Best Paper), Denver, Colorado, United States, June 2026",{x:0.45,y:3.32,w:9.1,h:0.25,fontFace:FONT,fontSize:11,color:BODY,margin:0});
- s.addText("報告人：第 17 組　廖晢勛 B1229009、林威宇 B1229010",{x:0.45,y:4.35,w:9.1,h:0.3,fontFace:FONT,fontSize:13,color:INK,margin:0});
- s.addText("Project page: https://d4rt-paper.github.io/",{x:0.45,y:4.7,w:9.1,h:0.25,fontFace:FONT,fontSize:10,color:GRAY,margin:0});}
+ s.addText("Google DeepMind, University College London, University of Oxford",{x:0.45,y:2.85,w:9.1,h:0.25,fontFace:FONT,fontSize:11,color:BODY,margin:0});
+ s.addText([{text:"IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR) 2026",options:{bold:true}},{text:"　Best Paper"}],{x:0.45,y:3.15,w:9.1,h:0.25,fontFace:FONT,fontSize:11,color:INK,margin:0});
+ s.addText("Colorado Convention Center, Denver, Colorado, United States, June 3–7, 2026",{x:0.45,y:3.41,w:9.1,h:0.25,fontFace:FONT,fontSize:11,color:BODY,margin:0});
+ s.addText("論文公開：CVF Open Access（CVPR 2026, pp. 7382–7392）、arXiv:2512.08924　｜　Project page: https://d4rt-paper.github.io/",{x:0.45,y:3.67,w:9.1,h:0.25,fontFace:FONT,fontSize:10,color:GRAY,margin:0});
+ s.addText("報告人：第 17 組　廖晢勛 B1229009、林威宇 B1229010",{x:0.45,y:4.25,w:9.1,h:0.3,fontFace:FONT,fontSize:13,color:INK,margin:0});
+ s.addText("長庚大學 電腦視覺　指導教授：陳仁暉 老師",{x:0.45,y:4.6,w:9.1,h:0.25,fontFace:FONT,fontSize:11,color:BODY,margin:0});}
 
 // helpers for this deck
 function head2(s,t,x,y,w){s.addText(t,{x,y,w,h:0.3,fontFace:FONT,fontSize:15,bold:true,color:INK,margin:0});}
