@@ -28,7 +28,19 @@ pres.author = "廖晢勛、林威宇";
 
 const T = (s, text, o) => s.addText(text, Object.assign({ fontFace: FONT, color: INK, margin: 0, valign: "top" }, o));
 const rect = (s, o) => s.addShape(pres.shapes.RECTANGLE, Object.assign({ line: { type: "none" } }, o));
-const hline = (s, x, y, w, color, pt) => s.addShape(pres.shapes.LINE, { x, y, w, h: 0, line: { color: color || RULE, width: pt || 0.75 } });
+// 細線一律用極薄的實心矩形畫（iPhone 的 PPTX 預覽會把「線條」類圖形畫到別頁上）
+const hline = (s, x, y, w, color, pt) => { const t = (pt || 0.75) / 72; rect(s, { x, y: y - t / 2, w, h: t, fill: { color: color || RULE } }); };
+// 斜線：以旋轉的細矩形畫，從 (x1, y1) 到 (x2, y2)
+const sline = (s, x1, y1, x2, y2, color, pt) => {
+  const t = (pt || 1) / 72, L = Math.hypot(x2 - x1, y2 - y1), a = Math.atan2(y2 - y1, x2 - x1) * 180 / Math.PI;
+  rect(s, { x: (x1 + x2) / 2 - L / 2, y: (y1 + y2) / 2 - t / 2, w: L, h: t, fill: { color }, rotate: (a + 360) % 360 });
+};
+// 公式圖（4 倍解析度，384 px = 1 吋），以 (cx, cy) 為中心擺放
+function eq(s, name, cx, cy) {
+  const f = path.join(FIG, name + ".png"), b = fs.readFileSync(f);
+  const w = b.readUInt32BE(16) / 384, h = b.readUInt32BE(20) / 384;
+  s.addImage({ path: f, x: cx - w / 2, y: cy - h / 2, w, h });
+}
 
 function slide(n, dark) {
   const s = pres.addSlide();
@@ -79,12 +91,9 @@ function mrun(parts, base) {
     const [t, k] = Array.isArray(p) ? p : [p, ""];
     const o = Object.assign({ fontFace: MATH }, base || {});
     if (k.includes("i")) o.italic = true;
-    if (k.includes("b")) o.subscript = true;
-    if (k.includes("a")) o.superscript = true;
     return { text: t, options: o };
   });
 }
-const tsub = (s) => [["t", "i"], [s, "b"]];
 
 // ───────────── 1 封面（深色） ─────────────
 {
@@ -100,9 +109,9 @@ const tsub = (s) => [["t", "i"], [s, "b"]];
   T(s, "指導教授：陳仁暉 老師　｜　長庚大學 電腦視覺", { x: X, y: 5.95, w: TW, h: 0.35, fontSize: 16, color: ON_DARK });
   // 右側極簡幾何：3D 座標軸＋一條點軌跡，終點是紅色查詢點
   const ox = 11.0, oy = 5.35, AX = "3A3F47";
-  s.addShape(pres.shapes.LINE, { x: ox, y: 1.9, w: 0, h: oy - 1.9, line: { color: AX, width: 1 } });
-  s.addShape(pres.shapes.LINE, { x: ox, y: oy, w: 1.6, h: 0.6, line: { color: AX, width: 1 } });
-  s.addShape(pres.shapes.LINE, { x: ox - 0.75, y: oy, w: 0.75, h: 0.75, flipH: true, line: { color: AX, width: 1 } });
+  rect(s, { x: ox - 0.007, y: 1.9, w: 0.014, h: oy - 1.9, fill: { color: AX } });
+  sline(s, ox, oy, ox + 1.6, oy + 0.6, AX, 1);
+  sline(s, ox, oy, ox - 0.75, oy + 0.75, AX, 1);
   const P0 = [10.45, 4.75], P1 = [11.0, 1.9], P2 = [12.5, 2.55], N = 10;
   for (let i = 0; i < N; i++) {
     const t = i / (N - 1), u = 1 - t;
@@ -110,7 +119,7 @@ const tsub = (s) => [["t", "i"], [s, "b"]];
     const py = u * u * P0[1] + 2 * u * t * P1[1] + t * t * P2[1];
     const last = i === N - 1, r = last ? 0.11 : 0.035 + 0.025 * t;
     s.addShape(pres.shapes.OVAL, { x: px - r, y: py - r, w: 2 * r, h: 2 * r, fill: { color: last ? RED : "6B7280" }, line: last ? { color: DARK, width: 2 } : { type: "none" } });
-    if (last) s.addShape(pres.shapes.LINE, { x: px, y: py + r, w: 0, h: 6.15 - py - r, line: { color: AX, width: 1, dashType: "dash" } });
+    if (last) for (let y = py + r + 0.05; y < 6.15; y += 0.14) rect(s, { x: px - 0.007, y, w: 0.014, h: Math.min(0.08, 6.15 - y), fill: { color: AX } });
   }
 }
 
@@ -166,7 +175,12 @@ const tsub = (s) => [["t", "i"], [s, "b"]];
     dash(s, pts, { x: x + 0.45, y: cy + 1.5, w: cw - 0.9, h: 1.6, fontSize: 19 });
   };
   card(M, CARD, null, "傳統做法", SUB, "逐幀密集解碼", ["一次解出所有時空的完整幾何", "每項任務各接一個解碼頭", "架構僵硬，難以處理動態"]);
-  s.addShape(pres.shapes.RIGHT_ARROW, { x: W / 2 - 0.3, y: cy + ch / 2 - 0.3, w: 0.6, h: 0.6, fill: { color: RED }, line: { type: "none" } });
+  { // 箭頭：一段橫桿＋兩段 45° 斜桿
+    const tx = W / 2 + 0.3, ty = cy + ch / 2, th = 0.08, L = 0.34, d = (L / 2) * Math.SQRT1_2;
+    rect(s, { x: tx - 0.62, y: ty - th / 2, w: 0.6, h: th, fill: { color: RED } });
+    rect(s, { x: tx - d - 0.02 - L / 2, y: ty - d - th / 2, w: L, h: th, fill: { color: RED }, rotate: 45 });
+    rect(s, { x: tx - d - 0.02 - L / 2, y: ty + d - th / 2, w: L, h: th, fill: { color: RED }, rotate: 315 });
+  }
   card(W - M - cw, WHITE, { color: RED, width: 1.25 }, "D4RT", RED, "按需查詢", ["整段影片只編碼一次", "每個 Query 獨立平行解碼", "單一介面統一所有任務"]);
   rect(s, { x: M, y: 5.35, w: CW, h: 1.05, fill: { color: WHITE }, line: { color: RULE, width: 0.75 } });
   rect(s, { x: M, y: 5.35, w: 0.08, h: 1.05, fill: { color: BLUE } });
@@ -194,15 +208,11 @@ const tsub = (s) => [["t", "i"], [s, "b"]];
 {
   const s = slide(6); head(s, 6, "方法", "查詢機制：五元組設計與三大優勢");
   rect(s, { x: M, y: 1.65, w: CW, h: 2.05, fill: { color: WHITE }, line: { color: RULE, width: 0.75 } });
-  s.addText([].concat(
-    mrun([["q", "i"], " = (", ["u", "i"], ", ", ["v", "i"], ", "]), mrun(tsub("src")), mrun([", "]), mrun(tsub("tgt"), { color: RED }), mrun([", "]), mrun(tsub("cam"), { color: BLUE }), mrun([")"]),
-    mrun(["　→　"], { color: SUB }),
-    mrun([["P", "i"], " = ", ["D", "i"], "(", ["q", "i"], ", ", ["F", "i"], ")"], { color: BLUE, bold: true })),
-    { x: M, y: 1.75, w: CW, h: 0.85, fontSize: 34, color: INK, align: "center", valign: "middle", margin: 0 });
+  eq(s, "eq_query", W / 2, 2.17);
   const pw = (CW - 0.6) / 4;
-  [[mrun(["(", ["u", "i"], ", ", ["v", "i"], ")"]), "來源幀上的 2D 座標"], [mrun(tsub("src")), "來源幀"], [mrun(tsub("tgt"), { color: RED }), "目標時間"], [mrun(tsub("cam"), { color: BLUE }), "參考相機座標系"]].forEach(([sym, d], i) => {
+  [["eq_uv", "來源幀上的 2D 座標"], ["eq_tsrc", "來源幀"], ["eq_ttgt", "目標時間"], ["eq_tcam", "參考相機座標系"]].forEach(([sym, d], i) => {
     const x = M + 0.3 + i * pw;
-    s.addText(sym, { x, y: 2.75, w: pw, h: 0.4, fontSize: 22, color: INK, align: "center", valign: "middle", margin: 0 });
+    eq(s, sym, x + pw / 2, 2.95);
     T(s, d, { x, y: 3.17, w: pw, h: 0.32, fontSize: 16, color: SUB, align: "center" });
   });
   const cy = 3.95, ch = 1.95, gap = 0.3, cw = (CW - 2 * gap) / 3;
@@ -230,8 +240,7 @@ const tsub = (s) => [["t", "i"], [s, "b"]];
   const items = [
     ["01", "點雲", [{ text: "所有點直接預測在同一參考座標系，\n不必用有誤差的相機估計轉換座標", options: {} }]],
     ["02", "相機外參", [{ text: "同一組點查詢兩個相機座標系，\n以 Umeyama 3×3 SVD 求剛體變換", options: {} }]],
-    ["03", "相機內參", [{ text: "由針孔模型反推焦距、取中位數，\n無需獨立 Camera Head", options: { breakLine: true } }].concat(
-      mrun([["f", "i"], ["x", "ib"], " = ", ["p", "i"], ["z", "ib"], " (", ["u", "i"], " − 0.5) / ", ["p", "i"], ["x", "ib"]], { color: INK, fontSize: 19 }))],
+    ["03", "相機內參", [{ text: "由針孔模型反推焦距、取中位數，\n無需獨立 Camera Head", options: {} }]],
   ];
   items.forEach(([k, t, body], i) => {
     const y = 1.75 + i * 1.6;
@@ -239,6 +248,7 @@ const tsub = (s) => [["t", "i"], [s, "b"]];
     s.addText([{ text: k + "　", options: { color: RED, fontFace: LATIN } }, { text: t, options: {} }], { x: X, y, w: RW, h: 0.4, fontFace: FONT, fontSize: 20, bold: true, color: INK, margin: 0, valign: "middle" });
     s.addText(body, { x: X, y: y + 0.48, w: RW, h: 1.0, fontFace: FONT, fontSize: 17, color: SUB, margin: 0, valign: "top", paraSpaceAfter: 4 });
   });
+  { const b = fs.readFileSync(path.join(FIG, "eq_fx.png")); eq(s, "eq_fx", X + b.readUInt32BE(16) / 384 / 2 - 0.03, 6.36); }
 }
 
 // ───────────── 8 全像素密集追蹤（左文・右 Figure 4） ─────────────
@@ -246,7 +256,7 @@ const tsub = (s) => [["t", "i"], [s, "b"]];
   const s = slide(8); head(s, 8, "方法", "全像素密集追蹤與視覺對比");
   const LW = 4.75;
   T(s, "問題", { x: M, y: 1.8, w: LW, h: 0.3, fontSize: 15, bold: true, color: RED });
-  s.addText([{ text: "暴力查詢需 ", options: {} }].concat(mrun([["O", "i"], "(", ["T", "i"], ["2", "a"], ["HW", "i"], ")"]), [{ text: "，過於浪費", options: {} }]),
+  s.addText([{ text: "暴力查詢需 ", options: {} }].concat(mrun([["O", "i"], "(", ["T", "i"], "²", ["HW", "i"], ")"]), [{ text: "，過於浪費", options: {} }]),
     { x: M, y: 2.12, w: LW, h: 0.4, fontFace: FONT, fontSize: 18, color: INK, margin: 0, valign: "top" });
   hline(s, M, 2.7, LW);
   T(s, "Algorithm 1", { x: M, y: 2.82, w: LW, h: 0.3, fontSize: 15, bold: true, color: RED });
@@ -301,7 +311,7 @@ const tsub = (s) => [["t", "i"], [s, "b"]];
     hline(s, x, 5.1, cw, c, 1.25);
     rows.forEach(([k, v, b], i) => {
       const y = 5.18 + i * 0.37;
-      const kr = k.split("APD3D").flatMap((part, j) => j ? [{ text: "APD", options: {} }, { text: "3D", options: { subscript: true } }, { text: part, options: {} }] : [{ text: part, options: {} }]);
+      const kr = k.split("APD3D").flatMap((part, j) => j ? [{ text: "APD", options: {} }, { text: "3D", options: { fontSize: 11 } }, { text: part, options: {} }] : [{ text: part, options: {} }]);
       s.addText(kr, { x, y, w: cw * 0.6, h: 0.36, fontFace: FONT, fontSize: 16, color: INK, margin: 0, valign: "middle" });
       s.addText([{ text: v, options: { bold: true, color: c === RED ? RED : INK } }, { text: "　" + b, options: { color: SUB } }],
         { x: x + cw * 0.6, y, w: cw * 0.4, h: 0.36, fontFace: FONT, fontSize: 16, margin: 0, valign: "middle", align: "right" });
@@ -336,7 +346,7 @@ const tsub = (s) => [["t", "i"], [s, "b"]];
   T(s, "總結", { x: X, y: 0.75, w: TW, h: 0.7, fontSize: 36, bold: true, color: WHITE });
   [["01", "典範轉移", "從逐幀密集解碼，轉向按需查詢"], ["02", "單一極速架構", "一個 Encoder＋輕量 Decoder，推論隨點數線性成長，姿態估計 200+ FPS"], ["03", "跨任務 SOTA", "深度、點雲、3D 點追蹤皆達最先進水準"]].forEach(([k, t, d], i) => {
     const y = 1.75 + i * 0.85;
-    s.addShape(pres.shapes.LINE, { x: X, y: y - 0.1, w: TW, h: 0, line: { color: "2A2E35", width: 0.75 } });
+    hline(s, X, y - 0.1, TW, "2A2E35", 0.75);
     s.addText([{ text: k + "　", options: { color: RED, fontFace: LATIN, bold: true } }, { text: t + "　", options: { color: WHITE, bold: true } }, { text: d, options: { color: ON_DARK, fontSize: 19 } }],
       { x: X, y, w: TW, h: 0.6, fontFace: FONT, fontSize: 21, margin: 0, valign: "middle" });
   });
