@@ -67,11 +67,11 @@ const ZHIHU="知乎專欄文章：zhuanlan.zhihu.com/p/1982152380603712066";
 
 // 5 method
 {const s=slide(5); title(s,"Method - 編碼全局、解碼任意");
- bullets(s,["編碼器 Encoder：ViT-g（約 1B 參數），把整段影片讀成全域場景表示（global scene representation）F，只算一次",
-  ["ViT（Vision Transformer）：把影片切成小塊（patch），用注意力（attention）讓所有小塊互相參考",1],
-  "解碼器 Decoder：輕量的 cross-attention（8 層、144M 參數），query 去 F 裡找答案 → 3D 點 P",
-  ["query token =（u, v）的傅立葉特徵（Fourier features）+ 3 個時間嵌入（time embeddings）+ 9×9 局部影像塊（local patch）",1]],{x:0.45,y:0.95,w:9.1,h:1.45,fs:13});
- img(s,"fig2.png",0.45,2.42,9.1,2.82); cite(s);}
+ head2(s,"編碼器 encoder：看完影片，做成「筆記」F",0.45,0.95,4.45);
+ bullets(s,["很大的 ViT（Vision Transformer），約 10 億參數","ViT：把影片切成小塊（patch），用注意力（attention）讓小塊互相參考","筆記只要做一次"],{x:0.45,y:1.3,w:4.45,h:1.15,fs:12.5});
+ head2(s,"解碼器 decoder：拿著問題去翻筆記",5.15,0.95,4.45);
+ bullets(s,["很小：1.44 億參數，約編碼器的 1/7","問題 = 座標 + 時間 + 這個點附近 9×9 的小圖（local patch）","翻完筆記 → 回答一個 3D 點 P"],{x:5.15,y:1.3,w:4.45,h:1.15,fs:12.5});
+ img(s,"fig2.png",0.45,2.5,9.1,2.75); cite(s);}
 
 // 6 query
 {const s=slide(6); title(s,"Query - 五個數字、三個好處");
@@ -92,18 +92,19 @@ const ZHIHU="知乎專欄文章：zhuanlan.zhihu.com/p/1982152380603712066";
   ["外參 Extrinsics","稀疏網格點 grid","i","i","分別設 i 和 j → Umeyama"],
   ["內參 Intrinsics","稀疏網格點 grid","i","i","i → 針孔模型反推焦距"]];
  s.addTable(rows,{x:0.45,y:0.95,w:9.1,colW:[1.75,1.75,1.2,1.3,3.1],fontFace:FONT,fontSize:11,color:BODY,border:{type:"solid",pt:0.5,color:"DADCE0"},margin:[2,5,2,5],rowH:0.3,valign:"middle"});
- bullets(s,["點雲例子：第 i 幀每個像素問 (u, v, i, i, 1) → 直接得到第 1 幀座標下的 3D 位置，不用先估相機",
-  "外參（extrinsics）：同一批點、同一時刻 i，用相機 i 和相機 j 兩套座標表示 → Umeyama（一次 SVD）求剛體變換（rigid transform）",
-  "內參（intrinsics）：主點在畫面中心，針孔模型（pinhole）反推焦距（focal length），取中位數（median）",
-  "沒有另外的 camera head：相機參數是從 3D 點算出來的"],{x:0.45,y:3.1,w:5.95,h:2.15,fs:12});
+ bullets(s,["點雲：每個像素都「用第 1 幀的相機來看」→ 全部在同一個座標系，直接拼起來",
+  "相機怎麼移動（外參 extrinsics）：同一批點，分別問「用相機 i 看」和「用相機 j 看」→ 比對兩組座標（Umeyama）就知道相機轉了多少、移了多少",
+  "鏡頭焦距（內參 intrinsics）：知道點多遠、在畫面上偏離中心多少 → 反推焦距（focal length），多個點取中位數",
+  "所以不需要另外一個輸出相機的 head"],{x:0.45,y:3.1,w:5.95,h:2.15,fs:12});
  img(s,"table1.png",6.6,3.15,3.0,1.6);
  note(s,"論文原表：Table 1",6.6,4.72,3.0);
  cite(s);}
 
 // 8 all pixels
 {const s=slide(8); title(s,"Method - 追蹤所有像素");
- bullets(s,["所有像素（靜態 + 動態）的稠密、長期 3D 軌跡 → 沒有空洞的完整重建","樸素做法（naive）：T²HW 個 query，算不完","Algorithm 1：時空佔用網格（occupancy grid）記錄追蹤過的像素",["只從還沒拜訪的像素開始新軌跡；沿路像素標成已拜訪",1],["約 5–15 倍加速",1],
-  "Figure 4：",["MegaSaM、π³：不懂運動 → 重影（ghosting）或整個不見",1],["SpatialTrackerV2：只從一幀開始追 → 被擋住（occluded）處留下空洞（holes）",1],["D4RT：從所有幀的所有像素發 query → 填滿空白",1]],{x:0.45,y:1.0,w:3.85,h:4.2,fs:13});
+ bullets(s,["一條軌跡 = 拿一個像素，問它在每一幀在哪","每個像素都追 → T²HW 個 query，太多，而且大部分重複",
+  "Algorithm 1：用一張「打勾表」（occupancy grid）記住哪些像素已經被追過",["只從還沒打勾的像素開始新軌跡（剛出現、之前被擋住的地方）",1],["約快 5–15 倍",1],
+  "Figure 4：",["MegaSaM、π³：不懂運動 → 重影（ghosting）或整個不見",1],["SpatialTrackerV2：只從一幀開始追 → 被擋住（occluded）處留下空洞（holes）",1],["D4RT：所有像素都能發問 → 填滿空白",1]],{x:0.45,y:1.0,w:3.85,h:4.2,fs:13});
  img(s,"fig4.png",4.4,1.25,5.3,4.1); cite(s);}
 
 // 9 speed

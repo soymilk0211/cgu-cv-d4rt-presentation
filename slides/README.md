@@ -1,7 +1,7 @@
 # D4RT 報告投影片（12 分鐘版）
 
 - `D4RT_簡報.pptx`、`D4RT_簡報.pdf`：12 頁投影片，備註欄有講稿
-- `講稿.md`：每頁要講的內容、時間和分工。廖晢勛講第 1–7 頁，林威宇講第 8–12 頁
+- `講稿.md`：每頁要講的內容和時間，全部由廖晢勛講；最後附知乎 1.2 和第二節的白話說明
 - `build.js`、`slides_data.js`、`gen_script.js`：重新產生投影片和講稿用的腳本。執行 `node build.js` 和 `node gen_script.js`，需要先裝 pptxgenjs
 - `figs/`：論文的圖和表（Table 2、Table 4 只裁表格本體，沒有圖說）
 
