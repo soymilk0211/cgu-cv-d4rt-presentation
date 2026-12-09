@@ -3,7 +3,7 @@
 - `D4RT_簡報.pptx`、`D4RT_簡報.pdf`：12 頁投影片，備註欄有講稿
 - `講稿.md`：每頁要講的內容和時間，全部由廖晢勛講；最後附知乎 1.2 和第二節的白話說明
 - `build.js`、`slides_data.js`、`gen_script.js`：重新產生投影片和講稿用的腳本。執行 `node build.js` 和 `node gen_script.js`，需要先裝 pptxgenjs
-- `figs/`：論文的圖和表（Table 2、Table 4 只裁表格本體，沒有圖說）
+- `figs/`：論文的圖和表（Table 2、Table 4 只裁表格本體，沒有圖說；`fig4_swan.png` 是 Figure 4 的天鵝那一列，放在第 3 頁）
 
 ## 圖表出處
 

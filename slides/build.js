@@ -5,7 +5,7 @@ const FIG = path.join(__dirname, "figs");
 const OUT = path.join(__dirname, "D4RT_簡報.pptx");
 const FONT = "Noto Sans CJK TC";
 const INK = "202124", BODY = "3C4043", GRAY = "80868B";
-const SIZES = { "fig1.png":[727,725], "fig2.png":[1409,570], "fig3.png":[751,475], "fig4.png":[1435,810], "table1.png":[728,363], "table6.png":[759,357], "table2.png":[609,331], "table4.png":[1249,404] };
+const SIZES = { "fig1.png":[727,725], "fig2.png":[1409,570], "fig3.png":[751,475], "fig4.png":[1435,810], "table1.png":[728,363], "table6.png":[759,357], "table2.png":[609,331], "table4.png":[1249,404], "fig4_swan.png":[1235,210] };
 const pres = new pptxgen();
 pres.layout = "LAYOUT_16x9"; // 10 x 5.625 in, like Google Slides
 pres.title = "Efficiently Reconstructing Dynamic Scenes One D4RT at a Time";
@@ -48,11 +48,14 @@ const ZHIHU="知乎專欄文章：zhuanlan.zhihu.com/p/1982152380603712066";
 {const s=slide(3); title(s,"Motivation - 以前的做法有什麼問題");
  bullets(s,["傳統做法：把問題拆開，打「組合拳」",["一個模型估深度（depth）、一個算相機運動（camera motion）、再一個處理動態物體（dynamic objects）",1],["例：MegaSaM 組合現成模型，測試時（test time）還要 optimization",1],
   "流程複雜、計算開銷（computational cost）大",
-  "模組（module）間資訊難統一 → 結果支離破碎、充滿偽影（artifacts）",["例：Figure 4 天鵝（swan）重複出現",1],
+  "模組（module）間資訊難統一 → 結果支離破碎、充滿偽影（artifacts）",["例：右下圖，天鵝（swan）重複出現",1],
   "近期前饋模型（feedforward models，例：VGGT）",["深度、姿態（pose）各配一個獨立解碼器（decoder）",1],["動態區域建立不了時空對應（spatio-temporal correspondence）",1],
   "SpatialTrackerV2：有處理動態，但要反覆 refine"],{x:0.45,y:1.0,w:4.75,h:4.2,fs:14});
- img(s,"table2.png",5.35,1.3,4.3,3.0);
- s.addText("Table 2：只有 D4RT 六項都有",{x:5.35,y:1.3+4.3*331/609+0.12,w:4.3,h:0.25,fontFace:FONT,fontSize:10,color:GRAY,margin:0,align:"center"});
+ img(s,"table2.png",5.35,1.0,4.3,3.0);
+ s.addText("Table 2：只有 D4RT 六項都有",{x:5.35,y:1.0+4.3*331/609+0.08,w:4.3,h:0.25,fontFace:FONT,fontSize:10,color:GRAY,margin:0,align:"center"});
+ {const fy=3.85,fh=4.3*210/1235; img(s,"fig4_swan.png",5.35,fy,4.3,fh);
+  s.addShape(pres.shapes.RECTANGLE,{x:5.35+4.3*130/1235,y:fy-0.02,w:4.3*280/1235,h:fh+0.04,fill:{type:"none"},line:{color:"D93025",width:1.5}});
+  s.addText("Figure 4（節錄）：MegaSaM 的天鵝重複出現（完整圖見第 8 頁）",{x:5.35,y:fy+fh+0.08,w:4.3,h:0.25,fontFace:FONT,fontSize:10,color:GRAY,margin:0,align:"center"});}
  cite(s);}
 
 // 4 idea
