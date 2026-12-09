@@ -72,11 +72,12 @@ const ZHIHU="知乎專欄文章：zhuanlan.zhihu.com/p/1982152380603712066";
 
 // 5 method
 {const s=slide(5); title(s,"Method - Encoder 與 Decoder（Figure 2）");
- head2(s,"Encoder E → Global Scene Representation F",0.45,0.95,4.45);
- bullets(s,["Vision Transformer（ViT-g，40 層），1B 參數","spatio-temporal patch 2×16×16 → tokens","interleaved local frame-wise + global self-attention","F = E(V)：只算一次，之後 remains fixed"],{x:0.45,y:1.3,w:4.45,h:1.2,fs:11.5});
- head2(s,"Lightweight decoder D（cross-attention）",5.15,0.95,4.45);
- bullets(s,["8 層，144M 參數；P = D(q, F)","query token = Fourier feature (u, v) + discrete timestep embeddings + local 9×9 RGB patch","simple learned projection → 3D point position P"],{x:5.15,y:1.3,w:4.45,h:1.2,fs:11.5});
- img(s,"fig2.png",0.45,2.55,9.1,2.7); cite(s);}
+ box(s,"簡略版：unified encoder-decoder Transformer — 整段影片 encode 一次 → 用 spatio-temporal point queries decode 任意點的 3D 位置",0.45,0.85,9.1,0.58,12.5);
+ head2(s,"Encoder E → Global Scene Representation F",0.45,1.55,4.45);
+ bullets(s,["Vision Transformer（ViT-g，40 層），1B 參數","spatio-temporal patch 2×16×16 → tokens","interleaved local frame-wise + global self-attention","F = E(V)：只算一次，之後 remains fixed"],{x:0.45,y:1.88,w:4.45,h:1.05,fs:11});
+ head2(s,"Lightweight decoder D（cross-attention）",5.15,1.55,4.45);
+ bullets(s,["8 層，144M 參數；P = D(q, F)","query token = Fourier feature (u, v) + discrete timestep embeddings + local 9×9 RGB patch","simple learned projection → 3D point position P"],{x:5.15,y:1.88,w:4.45,h:1.05,fs:11});
+ img(s,"fig2.png",0.45,2.98,9.1,2.3); cite(s);}
 
 // 6 query
 {const s=slide(6); title(s,"Query - 五元組（5-tuple）與三個性質");
@@ -84,7 +85,8 @@ const ZHIHU="知乎專欄文章：zhuanlan.zhihu.com/p/1982152380603712066";
  head2(s,"Query 的五個參數",0.45,1.7,4.4);
  bullets(s,["(u, v) ∈ [0, 1]²：normalized 2D coordinates","t_src：source frame（來源幀）","t_tgt：target timestep（目標時間）","t_cam：reference camera coordinate system（參考相機座標系）",["(u, v, t_src) = source parameters；(t_tgt, t_cam) = target parameters",1]],{x:0.45,y:2.1,w:4.4,h:3.0,fs:13});
  head2(s,"Three desirable properties",5.15,1.7,4.4);
- bullets(s,["Disentanglement of space and time（時空解耦）",["the indices need not coincide",1],"Independent decoding（獨立解碼）",["queries do not interact → efficient training（2048 queries）& inference",1],["flexible decoding：sparse and dense",1],["self-attention between queries → major performance drops",1],"Unified interface（統一介面）",["a suite of downstream applications（Table 1）",1]],{x:5.15,y:2.1,w:4.4,h:3.1,fs:13});
+ bullets(s,["Disentanglement of space and time（時空解耦）",["the indices need not coincide",1],"Independent decoding（獨立解碼）",["queries do not interact → efficient training（2048 queries）& inference",1],["flexible decoding：sparse and dense",1],["self-attention between queries → major performance drops",1],"Unified interface（統一介面）",["a suite of downstream applications（Table 1）",1]],{x:5.15,y:2.1,w:4.4,h:2.55,fs:13});
+ box(s,"Training（§2.3）：48-frame clips、256×256、2048 queries / clip、500k steps、64 TPU chips、just over 2 days",0.45,4.62,9.1,0.4,11);
  cite(s);}
 
 // 7 unified decoding
