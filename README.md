@@ -20,7 +20,7 @@ Chuhan Zhang, Guillaume Le Moing, Skanda Koppula, Ignacio Rocco, Liliane Momeni,
 
 - `D4RT_報告教學.md`、`D4RT_報告教學.pdf`：約 15 分鐘報告講義，含白話說明、14 頁講稿、可能被問到的題目，以及中英名詞對照
 - `D4RT_簡報.pptx`、`D4RT_簡報.pdf`：14 頁簡報；口語講稿寫在備註欄
-- [`slides/`](slides/)：約 11 分鐘的 12 頁投影片（瑞式學術編輯風）和講稿
+- [`slides/`](slides/)：12 分鐘版的 12 頁投影片（瑞式學術編輯風）和講稿
 - `d4rt_guide_figs/`：從論文裁下的圖與表格，方便對稿
 
 ## 圖表出處
