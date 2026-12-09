@@ -61,12 +61,11 @@ const ZHIHU="知乎專欄文章：zhuanlan.zhihu.com/p/1982152380603712066";
 // 4 idea
 {const s=slide(4); title(s,"Idea - 從「全盤解碼」到「按需查詢」");
  head2(s,"以前：全盤解碼（decode everything）",0.45,1.0,4.4);
- bullets(s,["想一次回答「所有地方、所有東西的幾何是什麼？」","密集的逐幀解碼（dense per-frame decoding）","複雜的多任務頭（multi-task heads）"],{x:0.45,y:1.4,w:4.4,h:1.45,fs:14});
+ bullets(s,["想一次回答「所有地方、所有東西的幾何是什麼？」","密集的逐幀解碼（dense per-frame decoding）","複雜的多任務頭（multi-task heads）"],{x:0.45,y:1.45,w:4.4,h:1.8,fs:15});
  head2(s,"D4RT：按需查詢（query on demand）",5.15,1.0,4.4);
- bullets(s,["先理解整段影片的全域上下文（global context）","再像查資料庫（database）一樣，靈活、稀疏地拿需要的資訊","要哪個點，就問哪個點"],{x:5.15,y:1.4,w:4.4,h:1.45,fs:14});
- box(s,"「影片裡的某個像素，在任意時間、從某一台相機看過去，它的 3D 位置在哪？」",0.45,3.0,9.1,0.62,16);
- note(s,"原文：“Where is a given pixel from the video located in 3D space at an arbitrary time, as viewed from a chosen camera?”（Google DeepMind 部落格，2026/1/22）",0.45,3.68,9.1,0.4);
- s.addText("→ 這就是標題 One D4RT at a Time：一次射一支飛鏢 ＝ 一次問一個點",{x:0.45,y:4.25,w:9.1,h:0.3,fontFace:FONT,fontSize:14,color:BODY,margin:0});
+ bullets(s,["先理解整段影片的全域上下文（global context）","再像查資料庫（database）一樣，靈活、稀疏地拿需要的資訊","要哪個點，就問哪個點"],{x:5.15,y:1.45,w:4.4,h:1.8,fs:15});
+ box(s,"「影片裡的某個像素，在任意時間、從某一台相機看過去，它的 3D 位置在哪？」",0.45,3.3,9.1,0.75,17);
+ note(s,"原文：“Where is a given pixel from the video located in 3D space at an arbitrary time, as viewed from a chosen camera?”（Google DeepMind 部落格，2026/1/22）",0.45,4.13,9.1,0.4);
  cite(s);}
 
 // 5 method
