@@ -49,8 +49,8 @@ const ZHIHU="知乎專欄文章：zhuanlan.zhihu.com/p/1982152380603712066";
  bullets(s,["傳統做法：把問題拆開，打「組合拳」",["一個模型估深度（depth）、一個算相機運動（camera motion）、再一個處理動態物體（dynamic objects）",1],["例：MegaSaM 組合現成模型，測試時（test time）還要 optimization",1],
   "流程複雜、計算開銷（computational cost）大",
   "模組（module）間資訊難統一 → 結果支離破碎、充滿偽影（artifacts）",["例：右下圖，天鵝（swan）重複出現",1],
-  "近期前饋模型（feedforward models，例：VGGT）",["深度、姿態（pose）各配一個獨立解碼器（decoder）",1],["動態區域建立不了時空對應（spatio-temporal correspondence）",1],
-  "SpatialTrackerV2：有處理動態，但要反覆 refine"],{x:0.45,y:1.0,w:4.75,h:4.2,fs:14});
+  "近期前饋模型（feedforward models，例：VGGT）：跑一次就出結果",["深度、姿態（pose）各配一個解碼器（decoder）",1],["會動的東西對不起來：缺時空對應（spatio-temporal correspondence）",1],
+  "SpatialTrackerV2：能追會動的點，但要反覆修正（iterative refinement），慢"],{x:0.45,y:1.0,w:4.75,h:4.2,fs:14});
  img(s,"table2.png",5.35,1.0,4.3,3.0);
  s.addText("Table 2：只有 D4RT 六項都有",{x:5.35,y:1.0+4.3*331/609+0.08,w:4.3,h:0.25,fontFace:FONT,fontSize:10,color:GRAY,margin:0,align:"center"});
  {const fy=3.85,fh=4.3*210/1235; img(s,"fig4_swan.png",5.35,fy,4.3,fh);
