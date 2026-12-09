@@ -6,7 +6,7 @@ const who=[];
 D.forEach(d=>{let w=who.find(x=>x.name===d.who);if(!w)who.push(w={name:d.who,pages:[],t:0});w.pages.push(d.n);w.t+=sec(d.time);});
 const total=D.reduce((a,d)=>a+sec(d.time),0);
 const split=who.length===1?`全部由${who[0].name}講（大約 ${fmt(who[0].t)}）`:who.map(w=>`${w.name}講第 ${w.pages[0]}–${w.pages[w.pages.length-1]} 頁（大約 ${fmt(w.t)}）`).join('，');
-let md=`# D4RT 講稿\n\n第 17 組　廖晢勛、林威宇\n\n- 講完大約 ${Math.round(total/60)} 分鐘。\n- 分工：${split}。\n- **D4RT 一律唸 dart（飛鏢）**。講稿裡寫「dart」的地方，就是投影片上的 D4RT。第 1 頁先講「D4RT，唸作 dart」，第 4 頁再解釋名字和標題的雙關。\n- 不用逐字背，照意思講就好。數字照稿講，全部來自論文的圖表。\n- 簡報備註欄也放了同一份講稿。\n\n| 頁 | 標題 | 時間 | 誰講 |\n| --- | --- | --- | --- |\n`;
+let md=`# D4RT 講稿\n\n第 17 組　廖晢勛、林威宇\n\n- 講完大約 ${Math.round(total/60)} 分鐘。\n- 分工：${split}。\n- **D4RT 一律唸 dart（飛鏢）**。講稿裡寫「dart」的地方，就是投影片上的 D4RT。第 1 頁一開頭就講唸法、全名和標題的雙關，第 4 頁再呼應一次。\n- 不用逐字背，照意思講就好。數字照稿講，全部來自論文的圖表。\n- 簡報備註欄也放了同一份講稿。\n\n| 頁 | 標題 | 時間 | 誰講 |\n| --- | --- | --- | --- |\n`;
 D.forEach(d=>md+=`| ${d.n} | ${d.title} | ${d.time} | ${d.who} |\n`);
 md+=`| | 合計 | ${fmt(total)} | |\n\n---\n\n`;
 D.forEach(d=>{md+=`## ${d.n}. ${d.title}（${d.time}，${d.who}）\n\n${d.say}\n\n`;});

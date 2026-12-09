@@ -22,10 +22,12 @@ function rich(parts){return parts.map(p=>typeof p==="string"?{text:p}:{text:p[0]
 
 // 1 cover
 {const s=slide(1);
- s.addText("Efficiently Reconstructing Dynamic Scenes\nOne D4RT at a Time",{x:0.45,y:0.7,w:9.1,h:1.2,fontFace:FONT,fontSize:28,color:INK,margin:0,valign:"top"});
- s.addText("Chuhan Zhang, Guillaume Le Moing, Skanda Koppula, Ignacio Rocco, Liliane Momeni, Junyu Xie, Shuyang Sun, Rahul Sukthankar, Joëlle K. Barral, Raia Hadsell, Zoubin Ghahramani, Andrew Zisserman, Junlin Zhang, Mehdi S. M. Sajjadi",{x:0.45,y:2.05,w:9.1,h:0.7,fontFace:FONT,fontSize:11,color:BODY,margin:0,valign:"top"});
- s.addText("Google DeepMind, University College London, University of Oxford",{x:0.45,y:2.78,w:9.1,h:0.25,fontFace:FONT,fontSize:11,color:BODY,margin:0});
- s.addText("CVPR 2026 (Best Paper), Denver, Colorado, United States, June 2026",{x:0.45,y:3.1,w:9.1,h:0.25,fontFace:FONT,fontSize:11,color:BODY,margin:0});
+ s.addText("Efficiently Reconstructing Dynamic Scenes\nOne D4RT at a Time",{x:0.45,y:0.55,w:9.1,h:1.05,fontFace:FONT,fontSize:28,color:INK,margin:0,valign:"top"});
+ s.addText("Chuhan Zhang, Guillaume Le Moing, Skanda Koppula, Ignacio Rocco, Liliane Momeni, Junyu Xie, Shuyang Sun, Rahul Sukthankar, Joëlle K. Barral, Raia Hadsell, Zoubin Ghahramani, Andrew Zisserman, Junlin Zhang, Mehdi S. M. Sajjadi",{x:0.45,y:2.3,w:9.1,h:0.7,fontFace:FONT,fontSize:11,color:BODY,margin:0,valign:"top"});
+ s.addText([{text:"D4RT 唸作 dart（飛鏢）",options:{bold:true}},{text:"＝ Dynamic 4D Reconstruction and Tracking"}],{x:0.45,y:1.62,w:9.1,h:0.3,fontFace:FONT,fontSize:14,color:BODY,margin:0});
+ s.addText("One D4RT at a Time：一次射一支飛鏢 ＝ 一次問一個點（我們的理解；論文圖中的 query 都畫成飛鏢）",{x:0.45,y:1.95,w:9.1,h:0.22,fontFace:FONT,fontSize:9,color:GRAY,margin:0});
+ s.addText("Google DeepMind, University College London, University of Oxford",{x:0.45,y:3.02,w:9.1,h:0.25,fontFace:FONT,fontSize:11,color:BODY,margin:0});
+ s.addText("CVPR 2026 (Best Paper), Denver, Colorado, United States, June 2026",{x:0.45,y:3.32,w:9.1,h:0.25,fontFace:FONT,fontSize:11,color:BODY,margin:0});
  s.addText("報告人：第 17 組　廖晢勛 B1229009、林威宇 B1229010",{x:0.45,y:4.35,w:9.1,h:0.3,fontFace:FONT,fontSize:13,color:INK,margin:0});
  s.addText("Project page: https://d4rt-paper.github.io/",{x:0.45,y:4.7,w:9.1,h:0.25,fontFace:FONT,fontSize:10,color:GRAY,margin:0});}
 
@@ -61,8 +63,7 @@ const ZHIHU="知乎專欄文章：zhuanlan.zhihu.com/p/1982152380603712066";
  bullets(s,["先理解整段影片的全域上下文（global context）","再像查資料庫（database）一樣，靈活、稀疏地拿需要的資訊","要哪個點，就問哪個點"],{x:5.15,y:1.4,w:4.4,h:1.45,fs:14});
  box(s,"「影片裡的某個像素，在任意時間、從某一台相機看過去，它的 3D 位置在哪？」",0.45,3.0,9.1,0.62,16);
  note(s,"原文：“Where is a given pixel from the video located in 3D space at an arbitrary time, as viewed from a chosen camera?”（Google DeepMind 部落格，2026/1/22）",0.45,3.68,9.1,0.4);
- s.addText([{text:"D4RT 唸作 dart（飛鏢）",options:{bold:true}},{text:"＝ Dynamic 4D Reconstruction and Tracking"}],{x:0.45,y:4.2,w:9.1,h:0.3,fontFace:FONT,fontSize:14,color:BODY,margin:0});
- note(s,"One D4RT at a Time：一次射一支飛鏢 = 一次問一個點（我們的理解；論文圖中的 query 都畫成飛鏢）",0.45,4.55,9.1);
+ s.addText("→ 這就是標題 One D4RT at a Time：一次射一支飛鏢 ＝ 一次問一個點",{x:0.45,y:4.25,w:9.1,h:0.3,fontFace:FONT,fontSize:14,color:BODY,margin:0});
  cite(s);}
 
 // 5 method
