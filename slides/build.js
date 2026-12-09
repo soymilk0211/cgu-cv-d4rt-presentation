@@ -1,155 +1,298 @@
+// D4RT 簡報：瑞式學術編輯風（Swiss Academic Editorial），16:9（13.333 × 7.5 in）
+// 執行：node build.js（需要 pptxgenjs；jszip 隨 pptxgenjs 一起安裝）
 const pptxgen = require("pptxgenjs");
+const JSZip = require("jszip");
+const fs = require("fs");
 const path = require("path");
 const D = require("./slides_data.js");
 const FIG = path.join(__dirname, "figs");
 const OUT = path.join(__dirname, "D4RT_簡報.pptx");
-const FONT = "Noto Sans CJK TC";
-const INK = "202124", BODY = "3C4043", GRAY = "80868B";
-const SIZES = { "fig1.png":[727,725], "fig2.png":[1409,570], "fig3.png":[751,475], "fig4.png":[1435,810], "table1.png":[728,363], "table6.png":[759,357], "table2.png":[609,331], "table4.png":[1249,404], "fig4_swan.png":[1235,210] };
+
+// 字體：中文微軟正黑體；英文與數字在存檔後改成 Arial（見最後的 fixFonts）；公式用 Consolas
+const FONT = "Microsoft JhengHei", LATIN = "Arial", MONO = "Consolas";
+// 配色（僅四色＋中性色）
+const BG = "FAFAF8", DARK = "111317", INK = "14161A", SUB = "4B5563", RED = "C81E3A", BLUE = "1D4ED8";
+const RULE = "E2E5E9", CARD = "F1F2F4", PINK = "FFF1F2", BAR2 = "94A3B8", WHITE = "FFFFFF";
+const ON_DARK = "D1D5DB", ON_DARK2 = "9CA3AF";
+const W = 13.333, H = 7.5, M = 0.6, CW = W - 2 * M; // 內容寬 12.133
+
+const SIZES = { "fig1_nocap.png": [614, 512], "fig2_nocap.png": [1257, 307], "fig4_nocap.png": [1239, 534] };
+
 const pres = new pptxgen();
-pres.layout = "LAYOUT_16x9"; // 10 x 5.625 in, like Google Slides
+pres.layout = "LAYOUT_WIDE";
 pres.title = "Efficiently Reconstructing Dynamic Scenes One D4RT at a Time";
 pres.author = "廖晢勛、林威宇";
-function img(s,f,x,y,mw,mh){const [iw,ih]=SIZES[f];const ar=iw/ih;let w=mw,h=mw/ar;if(h>mh){h=mh;w=mh*ar;}s.addImage({path:path.join(FIG,f),x:x+(mw-w)/2,y,w,h});}
-function title(s,t){s.addText(t,{x:0.45,y:0.28,w:9.1,h:0.6,fontFace:FONT,fontSize:24,color:INK,margin:0,valign:"top"});}
-function bullets(s,items,o){ // items: string or [string, level]
-  const arr=items.map(it=>{const [t,l]=Array.isArray(it)?it:[it,0];return {text:t,options:{bullet:l?{indent:14}:{indent:14},indentLevel:l,fontSize:l?12:o.fs||14,color:l?GRAY:BODY,breakLine:true,paraSpaceAfter:4}};});
-  s.addText(arr,Object.assign({fontFace:FONT,margin:0,valign:"top"},o));}
-function cite(s){s.addText("Zhang et al., CVPR 2026",{x:0.45,y:5.3,w:4,h:0.2,fontFace:FONT,fontSize:8,color:GRAY,margin:0});}
-function slide(n){const s=pres.addSlide();const d=D[n-1];s.addNotes(`[${d.who} ${d.time}]\n`+d.say);return s;}
-// Rich text helper: segments with bold
-function rich(parts){return parts.map(p=>typeof p==="string"?{text:p}:{text:p[0],options:{bold:true}});}
 
-// 1 cover
-{const s=slide(1);
- s.addText("Efficiently Reconstructing Dynamic Scenes\nOne D4RT at a Time",{x:0.45,y:0.55,w:9.1,h:1.05,fontFace:FONT,fontSize:28,color:INK,margin:0,valign:"top"});
- s.addText("Chuhan Zhang, Guillaume Le Moing, Skanda Koppula, Ignacio Rocco, Liliane Momeni, Junyu Xie, Shuyang Sun, Rahul Sukthankar, Joëlle K. Barral, Raia Hadsell, Zoubin Ghahramani, Andrew Zisserman, Junlin Zhang, Mehdi S. M. Sajjadi",{x:0.45,y:2.3,w:9.1,h:0.7,fontFace:FONT,fontSize:11,color:BODY,margin:0,valign:"top"});
- s.addText([{text:"D4RT 唸作 dart（飛鏢）",options:{bold:true}},{text:"＝ Dynamic 4D Reconstruction and Tracking"}],{x:0.45,y:1.62,w:9.1,h:0.3,fontFace:FONT,fontSize:14,color:BODY,margin:0});
- s.addText("One D4RT at a Time：一次射一支飛鏢 ＝ 一次問一個點（我們的理解；論文圖中的 query 都畫成飛鏢）",{x:0.45,y:1.95,w:9.1,h:0.22,fontFace:FONT,fontSize:9,color:GRAY,margin:0});
- s.addText("Google DeepMind, University College London, University of Oxford",{x:0.45,y:2.85,w:9.1,h:0.25,fontFace:FONT,fontSize:11,color:BODY,margin:0});
- s.addText([{text:"IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR) 2026",options:{bold:true}},{text:"　Best Paper"}],{x:0.45,y:3.15,w:9.1,h:0.25,fontFace:FONT,fontSize:11,color:INK,margin:0});
- s.addText("Colorado Convention Center, Denver, Colorado, United States, June 3–7, 2026",{x:0.45,y:3.41,w:9.1,h:0.25,fontFace:FONT,fontSize:11,color:BODY,margin:0});
- s.addText("論文公開：CVF Open Access（CVPR 2026, pp. 7382–7392）、arXiv:2512.08924　｜　Project page: https://d4rt-paper.github.io/",{x:0.45,y:3.67,w:9.1,h:0.25,fontFace:FONT,fontSize:10,color:GRAY,margin:0});
- s.addText("報告人：第 17 組　廖晢勛 B1229009、林威宇 B1229010",{x:0.45,y:4.25,w:9.1,h:0.3,fontFace:FONT,fontSize:13,color:INK,margin:0});
- s.addText("長庚大學 電腦視覺　指導教授：陳仁暉 老師",{x:0.45,y:4.6,w:9.1,h:0.25,fontFace:FONT,fontSize:11,color:BODY,margin:0});}
+const T = (s, text, o) => s.addText(text, Object.assign({ fontFace: FONT, color: INK, margin: 0, valign: "top" }, o));
+const rect = (s, o) => s.addShape(pres.shapes.RECTANGLE, Object.assign({ line: { type: "none" } }, o));
+const hline = (s, x, y, w, color, pt) => s.addShape(pres.shapes.LINE, { x, y, w, h: 0, line: { color: color || RULE, width: pt || 0.75 } });
 
-// helpers for this deck
-function head2(s,t,x,y,w){s.addText(t,{x,y,w,h:0.3,fontFace:FONT,fontSize:15,bold:true,color:INK,margin:0});}
-function note(s,t,x,y,w,h){s.addText(t,{x,y,w,h:h||0.22,fontFace:FONT,fontSize:9,color:GRAY,margin:0,valign:"top"});}
-function box(s,t,x,y,w,h,fs){s.addText(t,{x,y,w,h,fontFace:FONT,fontSize:fs,color:INK,margin:[0,12,0,12],valign:"middle",fill:{color:"F1F3F4"}});}
-const ZHIHU="知乎專欄文章：zhuanlan.zhihu.com/p/1982152380603712066";
+function slide(n, dark) {
+  const s = pres.addSlide();
+  s.background = { color: dark ? DARK : BG };
+  const d = D[n - 1];
+  s.addNotes(`[${d.who} ${d.time}]\n` + d.say);
+  return s;
+}
+// 頁眉小標＋主標題＋頁尾
+function head(s, n, label, title) {
+  T(s, label, { x: M, y: 0.48, w: 8, h: 0.3, fontSize: 14, bold: true, color: RED, charSpacing: 2 });
+  T(s, title, { x: M, y: 0.8, w: CW, h: 0.7, fontSize: 32, bold: true });
+  T(s, "Zhang et al., CVPR 2026", { x: M, y: 6.82, w: 6, h: 0.28, fontSize: 14, color: SUB });
+  T(s, String(n).padStart(2, "0"), { x: W - M - 1, y: 6.82, w: 1, h: 0.28, fontSize: 14, color: SUB, align: "right" });
+}
+// 圖：白底細灰框，圖片置中等比縮放；回傳框的底部 y
+function figure(s, f, x, y, w, h, pad) {
+  pad = pad == null ? 0.15 : pad;
+  const [iw, ih] = SIZES[f], ar = iw / ih;
+  let fw = w - 2 * pad, fh = fw / ar;
+  if (fh > h - 2 * pad) { fh = h - 2 * pad; fw = fh * ar; }
+  const bh = fh + 2 * pad;
+  rect(s, { x, y, w, h: bh, fill: { color: WHITE }, line: { color: RULE, width: 0.75 } });
+  s.addImage({ path: path.join(FIG, f), x: x + (w - fw) / 2, y: y + pad, w: fw, h: fh });
+  return y + bh;
+}
 
-// 2 task
-{const s=slide(2); title(s,"Task - Dynamic 4D Reconstruction and Tracking");
- box(s,"“Understanding and reconstructing the complex geometry and motion of dynamic scenes from video remains a formidable challenge in computer vision.”",0.45,0.95,4.4,1.25,12.5);
- note(s,"（Abstract 第一句）從影片理解並重建動態場景的幾何與運動，仍是電腦視覺的一大挑戰",0.45,2.25,4.4,0.35);
- bullets(s,["輸入：a single video（單一影片）","Jointly infer（同時推論）：",["depth（深度）",1],["spatio-temporal correspondence（時空對應）",1],["full camera parameters（完整相機參數）",1],
-  "Figure 1：point cloud、point tracks、camera parameters — through a single interface（同一個介面）","應用：real-time applications in robotics, augmented reality（DeepMind 部落格）"],{x:0.45,y:2.68,w:4.4,h:2.6,fs:13});
- img(s,"fig1.png",4.95,0.95,4.6,4.3); cite(s);}
+// ───────────── 1 封面（深色） ─────────────
+{
+  const s = slide(1, true);
+  const X = 0.8, TW = 8.9;
+  T(s, "CVPR 2026 BEST PAPER · 長庚大學電腦視覺", { x: X, y: 0.75, w: TW, h: 0.3, fontSize: 14, bold: true, color: RED, charSpacing: 2 });
+  T(s, "Efficiently Reconstructing Dynamic Scenes", { x: X, y: 1.25, w: TW, h: 0.45, fontSize: 24, color: ON_DARK });
+  T(s, "One D4RT at a Time", { x: X, y: 1.72, w: TW, h: 0.95, fontSize: 54, bold: true, color: WHITE });
+  T(s, "高效動態 4D 場景重建與追蹤", { x: X, y: 2.78, w: TW, h: 0.42, fontSize: 22, color: ON_DARK });
+  T(s, "Dynamic 4D Reconstruction & Tracking", { x: X, y: 3.2, w: TW, h: 0.3, fontSize: 16, color: ON_DARK2 });
+  rect(s, { x: X, y: 3.68, w: 0.8, h: 0.05, fill: { color: RED } });
+  T(s, "Chuhan Zhang, Guillaume Le Moing, Skanda Koppula, Ignacio Rocco, Liliane Momeni, Junyu Xie, Shuyang Sun, Rahul Sukthankar, Joëlle K. Barral, Raia Hadsell, Zoubin Ghahramani, Andrew Zisserman, Junlin Zhang, Mehdi S. M. Sajjadi",
+    { x: X, y: 3.92, w: TW, h: 0.75, fontSize: 14, color: ON_DARK2 });
+  T(s, "Google DeepMind · University College London · University of Oxford", { x: X, y: 4.74, w: TW, h: 0.28, fontSize: 14, color: ON_DARK2 });
+  T(s, "IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR) 2026", { x: X, y: 5.05, w: TW, h: 0.28, fontSize: 14, color: ON_DARK2 });
+  T(s, "Denver, Colorado, United States · June 3–7, 2026", { x: X, y: 5.36, w: TW, h: 0.28, fontSize: 14, color: ON_DARK2 });
+  T(s, "CVF Open Access pp. 7382–7392 · arXiv:2512.08924", { x: X, y: 5.67, w: TW, h: 0.28, fontSize: 14, color: ON_DARK2 });
+  T(s, "第 17 組　廖晢勛 B1229009、林威宇 B1229010　｜　指導教授：陳仁暉 老師", { x: X, y: 6.3, w: TW, h: 0.35, fontSize: 15, color: ON_DARK });
+  // 右側極簡幾何：3D 座標軸＋一條點軌跡，終點是紅色查詢點
+  const ox = 11.0, oy = 5.35, AX = "3A3F47";
+  s.addShape(pres.shapes.LINE, { x: ox, y: 1.9, w: 0, h: oy - 1.9, line: { color: AX, width: 1 } });
+  s.addShape(pres.shapes.LINE, { x: ox, y: oy, w: 1.6, h: 0.6, line: { color: AX, width: 1 } });
+  s.addShape(pres.shapes.LINE, { x: ox - 0.75, y: oy, w: 0.75, h: 0.75, flipH: true, line: { color: AX, width: 1 } });
+  const P0 = [10.45, 4.75], P1 = [11.0, 1.9], P2 = [12.5, 2.55], N = 10;
+  for (let i = 0; i < N; i++) {
+    const t = i / (N - 1), u = 1 - t;
+    const px = u * u * P0[0] + 2 * u * t * P1[0] + t * t * P2[0];
+    const py = u * u * P0[1] + 2 * u * t * P1[1] + t * t * P2[1];
+    const last = i === N - 1, r = last ? 0.11 : 0.035 + 0.025 * t;
+    s.addShape(pres.shapes.OVAL, { x: px - r, y: py - r, w: 2 * r, h: 2 * r, fill: { color: last ? RED : "6B7280" }, line: last ? { color: DARK, width: 2 } : { type: "none" } });
+    if (last) s.addShape(pres.shapes.LINE, { x: px, y: py + r, w: 0, h: 6.15 - py - r, line: { color: AX, width: 1, dashType: "dash" } });
+  }
+}
 
-// 3 motivation
-{const s=slide(3); title(s,"Motivation - 以前的做法有什麼問題");
- bullets(s,["Task-specific components（拆成各自的任務元件）",["MegaSaM：mosaic of off-the-shelf models（現成模型拼接）",1],["computationally expensive test-time optimization（昂貴的測試時最佳化）",1],
-  "Feedforward approaches（前饋方法，例：VGGT）",["separate, specialized decoders for distinct modalities（每種輸出各一個 decoder）",1],
-  "以上兩類：cannot establish correspondences for dynamic portions of the scene（動態部分建立不了對應）",["Figure 4：the swan is repeated（右下）",1],
-  "SpatialTrackerV2：incorporates dynamics（有處理動態），但",["lacks a unified, single-stage formulation（不是單一階段）",1],["relies on costly iterative refinement（昂貴的迭代修正）",1]],{x:0.45,y:1.0,w:4.75,h:4.25,fs:13});
- img(s,"table2.png",5.35,1.0,4.3,3.0);
- s.addText("Table 2：Model capabilities，只有 D4RT 六項都有",{x:5.35,y:1.0+4.3*331/609+0.08,w:4.3,h:0.25,fontFace:FONT,fontSize:10,color:GRAY,margin:0,align:"center"});
- {const fy=3.85,fh=4.3*210/1235; img(s,"fig4_swan.png",5.35,fy,4.3,fh);
-  s.addShape(pres.shapes.RECTANGLE,{x:5.35+4.3*130/1235,y:fy-0.02,w:4.3*280/1235,h:fh+0.04,fill:{type:"none"},line:{color:"D93025",width:1.5}});
-  s.addText("Figure 4（節錄）：the swan is repeated in MegaSaM’s reconstruction",{x:5.35,y:fy+fh+0.08,w:4.3,h:0.25,fontFace:FONT,fontSize:10,color:GRAY,margin:0,align:"center"});}
- cite(s);}
+// ───────────── 2 問題定義（左圖 58%・右文 42%） ─────────────
+{
+  const s = slide(2); head(s, 2, "問題定義", "單一影片推論完整 4D 場景");
+  const fb = figure(s, "fig1_nocap.png", M, 1.75, 6.9, 4.6, 0.2);
+  T(s, "Figure 1", { x: M, y: fb + 0.06, w: 3, h: 0.28, fontSize: 14, color: SUB });
+  const X = 7.95, RW = W - M - X;
+  T(s, "一次射一支飛鏢，\n按需解出三維幾何與運動。", { x: X, y: 1.8, w: RW, h: 1.0, fontSize: 22, bold: true });
+  const items = [["單一輸入", "一般單目動態影片"], ["同步推論", "深度、時空對應、相機參數"], ["統一介面", "點雲、軌跡、位姿一次輸出"], ["核心應用", "即時機器人感知、擴增實境"]];
+  items.forEach(([k, v], i) => {
+    const y = 3.0 + i * 0.86;
+    hline(s, X, y, RW);
+    T(s, k, { x: X, y: y + 0.12, w: RW, h: 0.28, fontSize: 15, bold: true, color: RED });
+    T(s, v, { x: X, y: y + 0.42, w: RW, h: 0.38, fontSize: 19 });
+  });
+}
 
-// 4 idea
-{const s=slide(4); title(s,"Idea - 從 frame-level decoding 到 on-demand querying");
- head2(s,"以前：fragmented, frame-level decoding",0.45,1.0,4.4);
- bullets(s,["“What is the geometry of everything, everywhere, all at once?”","dense, per-frame decoding（密集逐幀解碼）","multiple, task-specific decoders（多個任務專用 decoder）","exhaustive, rigid → ill-equipped for a dynamic world"],{x:0.45,y:1.42,w:4.4,h:1.95,fs:13});
- head2(s,"D4RT：efficient, on-demand querying",5.15,1.0,4.4);
- bullets(s,["encode the input video → latent scene representation（潛在場景表示）","independently decode any number of spatio-temporal point queries（獨立解碼任意數量的時空點 query）","unifies all 4D reconstruction tasks into a single interface"],{x:5.15,y:1.42,w:4.4,h:1.95,fs:13});
- box(s,"“Predict the 3D position of this 2D source point, into this target timestep as viewed from this camera”",0.45,3.5,9.1,0.9,15);
- note(s,"Figure 2 對一個 query 的描述：預測這個 2D 來源點，在這個目標時間、從這台相機看過去的 3D 位置",0.45,4.48,9.1,0.3);
- cite(s);}
+// ───────────── 3 研究動機（全寬比較表） ─────────────
+{
+  const s = slide(3); head(s, 3, "研究動機", "現有方法為何卡在動態場景？");
+  const hd = (t, o) => ({ text: t, options: Object.assign({ bold: true, color: SUB, fontSize: 15, fill: { color: BG }, border: [{ type: "none" }, { type: "none" }, { pt: 1.25, color: INK }, { type: "none" }] }, o) });
+  const Y = "✓", N = "✕";
+  const cell = (t, o) => ({ text: t, options: Object.assign({ border: [{ type: "none" }, { type: "none" }, { pt: 0.75, color: RULE }, { type: "none" }] }, o) });
+  const mark = (v, o) => cell(v, Object.assign({ align: "center", bold: v === Y, color: v === Y ? INK : BAR2 }, o));
+  const row = (name, a, b, c, d, note) => [cell(name, { bold: true }), mark(a), mark(b), mark(c), mark(d), cell(note, { color: SUB })];
+  const dr = { fill: { color: PINK }, color: RED, bold: true };
+  const rows = [
+    [hd("代表方法"), hd("3D 重建", { align: "center" }), hd("動態對應", { align: "center" }), hd("稀疏解碼", { align: "center" }), hd("單一解碼器", { align: "center" }), hd("主要瓶頸")],
+    row("MegaSaM", Y, N, N, N, "現成模型拼裝，測試時最佳化昂貴"),
+    row("VGGT / π³", Y, N, N, N, "每項任務各一個解碼頭，無動態對應"),
+    row("SpatialTrackerV2", Y, Y, Y, N, "多階段迭代修正，推論慢"),
+    [cell("D4RT（本論文）", dr), mark(Y, dr), mark(Y, dr), mark(Y, dr), mark(Y, dr), cell("Table 2 六項能力全滿的統一前饋模型", dr)],
+  ];
+  s.addTable(rows, { x: M, y: 1.8, w: CW, colW: [2.4, 1.2, 1.2, 1.2, 1.35, 4.783], fontFace: FONT, fontSize: 17, color: INK, rowH: [0.6, 0.72, 0.72, 0.72, 0.72], valign: "middle", margin: [0.03, 0.14, 0.03, 0.14] });
+  T(s, "整理自論文 Table 2", { x: M, y: 5.4, w: 5, h: 0.28, fontSize: 14, color: SUB });
+  rect(s, { x: M, y: 5.88, w: 0.07, h: 0.52, fill: { color: RED } });
+  s.addText([{ text: "關鍵缺口：", options: { bold: true, color: RED } }, { text: "純重建方法在動態物體會產生重影，追蹤方法又缺乏統一的單階段架構。" }],
+    { x: M + 0.25, y: 5.88, w: CW - 0.25, h: 0.52, fontFace: FONT, fontSize: 20, color: INK, margin: 0, valign: "middle" });
+}
 
-// 5 method
-{const s=slide(5); title(s,"Method - Encoder 與 Decoder（Figure 2）");
- box(s,"簡略版：unified encoder-decoder Transformer — 整段影片 encode 一次 → 用 spatio-temporal point queries decode 任意點的 3D 位置",0.45,0.85,9.1,0.58,12.5);
- head2(s,"Encoder E → Global Scene Representation F",0.45,1.55,4.45);
- bullets(s,["Vision Transformer（ViT-g，40 層），1B 參數","spatio-temporal patch 2×16×16 → tokens","interleaved local frame-wise + global self-attention","F = E(V)：只算一次，之後 remains fixed"],{x:0.45,y:1.88,w:4.45,h:1.05,fs:11});
- head2(s,"Lightweight decoder D（cross-attention）",5.15,1.55,4.45);
- bullets(s,["8 層，144M 參數；P = D(q, F)","query token = Fourier feature (u, v) + discrete timestep embeddings + local 9×9 RGB patch","simple learned projection → 3D point position P"],{x:5.15,y:1.88,w:4.45,h:1.05,fs:11});
- img(s,"fig2.png",0.45,2.98,9.1,2.3); cite(s);}
+// ───────────── 4 核心洞見（左右雙欄＋底部引言） ─────────────
+{
+  const s = slide(4); head(s, 4, "核心洞見", "從逐幀密集解碼轉向按需查詢");
+  const cy = 1.85, ch = 3.5, cw = 5.4;
+  const card = (x, fill, line, lab, labColor, ttl, pts) => {
+    rect(s, { x, y: cy, w: cw, h: ch, fill: { color: fill }, line: line || { type: "none" } });
+    T(s, lab, { x: x + 0.4, y: cy + 0.35, w: cw - 0.8, h: 0.3, fontSize: 14, bold: true, color: labColor, charSpacing: 1 });
+    T(s, ttl, { x: x + 0.4, y: cy + 0.75, w: cw - 0.8, h: 0.55, fontSize: 24, bold: true });
+    s.addText(pts.map(p => ({ text: p, options: { bullet: { code: "2014", indent: 22 }, breakLine: true, paraSpaceAfter: 8 } })),
+      { x: x + 0.4, y: cy + 1.55, w: cw - 0.8, h: 1.7, fontFace: FONT, fontSize: 18, color: INK, margin: 0, valign: "top" });
+  };
+  card(M, CARD, null, "傳統典範 · Frame-Level Decoding", SUB, "試圖一次解出所有時空幾何", ["密集逐幀解碼", "多任務分支零散", "架構僵硬，難解動態"]);
+  s.addShape(pres.shapes.RIGHT_ARROW, { x: 6.27, y: cy + ch / 2 - 0.35, w: 0.8, h: 0.7, fill: { color: RED }, line: { type: "none" } });
+  card(W - M - cw, WHITE, { color: RED, width: 1.25 }, "D4RT 典範 · On-Demand Querying", RED, "單次編碼，隨時查詢任意點", ["整段影片一次編碼", "獨立平行按需解碼", "單一介面統一全任務"]);
+  T(s, "「預測此 2D 來源點，在目標時間點、從指定相機視角看過去的 3D 位置」", { x: M, y: 5.72, w: CW, h: 0.5, fontSize: 20, bold: true, color: BLUE, align: "center" });
+  T(s, "Figure 2 對 query 的描述", { x: M, y: 6.25, w: CW, h: 0.28, fontSize: 14, color: SUB, align: "center" });
+}
 
-// 6 query
-{const s=slide(6); title(s,"Query - 五元組（5-tuple）與三個性質");
- s.addText("q = (u, v, t_src, t_tgt, t_cam)　→　P = D(q, F)",{x:0.45,y:0.98,w:9.1,h:0.5,fontFace:FONT,fontSize:20,color:INK,margin:0});
- head2(s,"Query 的五個參數",0.45,1.7,4.4);
- bullets(s,["(u, v) ∈ [0, 1]²：normalized 2D coordinates","t_src：source frame（來源幀）","t_tgt：target timestep（目標時間）","t_cam：reference camera coordinate system（參考相機座標系）",["(u, v, t_src) = source parameters；(t_tgt, t_cam) = target parameters",1]],{x:0.45,y:2.1,w:4.4,h:3.0,fs:13});
- head2(s,"Three desirable properties",5.15,1.7,4.4);
- bullets(s,["Disentanglement of space and time（時空解耦）",["the indices need not coincide",1],"Independent decoding（獨立解碼）",["queries do not interact → efficient training（2048 queries）& inference",1],["flexible decoding：sparse and dense",1],["self-attention between queries → major performance drops",1],"Unified interface（統一介面）",["a suite of downstream applications（Table 1）",1]],{x:5.15,y:2.1,w:4.4,h:2.55,fs:13});
- box(s,"Training（§2.3）：48-frame clips、256×256、2048 queries / clip、500k steps、64 TPU chips、just over 2 days",0.45,4.62,9.1,0.4,11);
- cite(s);}
+// ───────────── 5 方法架構（上大圖・下雙規格卡） ─────────────
+{
+  const s = slide(5); head(s, 5, "方法架構", "重型單次編碼搭配輕量獨立解碼");
+  const fb = figure(s, "fig2_nocap.png", M, 1.7, CW, 3.2, 0.15);
+  T(s, "Figure 2", { x: W - M - 3, y: fb + 0.05, w: 3, h: 0.28, fontSize: 14, color: SUB, align: "right" });
+  const cy = 5.3, ch = 1.3, cw = (CW - 0.33) / 2;
+  const card = (x, ttl, color, body) => {
+    rect(s, { x, y: cy, w: cw, h: ch, fill: { color: CARD } });
+    T(s, ttl, { x: x + 0.3, y: cy + 0.16, w: cw - 0.6, h: 0.35, fontSize: 16, bold: true, color });
+    T(s, body, { x: x + 0.3, y: cy + 0.58, w: cw - 0.6, h: 0.65, fontSize: 15, color: SUB });
+  };
+  card(M, "全域編碼器 E（ViT-g · 40 層 · 1B 參數）", INK, "2×16×16 時空 patch，局部／全域 self-attention 交錯；F = E(V) 整段影片只算一次。");
+  card(M + cw + 0.33, "輕量解碼器 D（Cross-Attn · 8 層 · 144M 參數）", RED, "座標 Fourier 特徵＋時間嵌入＋9×9 RGB patch，直接輸出 3D 位置 P。");
+}
 
-// 7 unified decoding
-{const s=slide(7); title(s,"Method - Unified decoding（Table 1）");
- const H={bold:true,fill:{color:"F1F3F4"},color:INK};
- const rows=[["Task","u, v","t_src","t_tgt","t_cam"].map(t=>({text:t,options:H})),
-  ["Point Track","Fixed","Fixed","1…T","= t_tgt"],
-  ["Point Cloud","all pixels","1…T","= t_src","Fixed（shared reference frame）"],
-  ["Depth Map","all pixels","i","i","i（keep Z）"],
-  ["Extrinsics","coarse (h, w) grid","i","i","i 與 j → Umeyama"],
-  ["Intrinsics","coarse (h, w) grid","i","i","i → pinhole model"]];
- s.addTable(rows,{x:0.45,y:0.95,w:9.1,colW:[1.6,1.9,1.2,1.3,3.1],fontFace:FONT,fontSize:11,color:BODY,border:{type:"solid",pt:0.5,color:"DADCE0"},margin:[2,5,2,5],rowH:0.3,valign:"middle"});
- bullets(s,["Point cloud：all pixels in a shared reference frame → 不需要 explicit, potentially noisy camera estimates 做座標轉換",
-  "Extrinsics：(u, v, i, i, i) 與 (u, v, i, i, j) → same 3D points in different reference frames → Umeyama（3×3 SVD）求 rigid transformation",
-  "Intrinsics：pinhole camera model，f_x = p_z(u − 0.5) / p_x，取 median",
-  "→ 沒有獨立的 camera head（single interface）"],{x:0.45,y:3.1,w:5.95,h:2.15,fs:12});
- img(s,"table1.png",6.6,3.15,3.0,1.6);
- note(s,"論文原表：Table 1",6.6,4.72,3.0);
- cite(s);}
+// ───────────── 6 查詢機制（大公式卡＋三欄性質卡） ─────────────
+{
+  const s = slide(6); head(s, 6, "查詢機制", "五元組查詢解耦時間與空間");
+  rect(s, { x: M, y: 1.75, w: CW, h: 1.55, fill: { color: WHITE }, line: { color: RULE, width: 0.75 } });
+  s.addText([{ text: "q = (u, v, t_src, t_tgt, t_cam)", options: { color: INK } }, { text: "  →  ", options: { color: SUB } }, { text: "P = D(q, F)", options: { color: BLUE, bold: true } }],
+    { x: M, y: 1.9, w: CW, h: 0.7, fontFace: MONO, fontSize: 28, align: "center", valign: "middle", margin: 0 });
+  T(s, "(u, v) 歸一化 2D 座標 · t_src 來源幀 · t_tgt 目標時間 · t_cam 參考相機座標系", { x: M, y: 2.72, w: CW, h: 0.4, fontSize: 16, color: SUB, align: "center" });
+  const cy = 3.6, ch = 2.2, gap = 0.3, cw = (CW - 2 * gap) / 3;
+  [["01", "時空完全解耦", "各時間維度的索引無須綁定。"], ["02", "獨立平行解碼", "查詢之間無互動，每段影片訓練只解 2048 點。"], ["03", "單一統一介面", "一套架構直接涵蓋所有任務。"]].forEach(([k, t, d], i) => {
+    const x = M + i * (cw + gap);
+    rect(s, { x, y: cy, w: cw, h: ch, fill: { color: CARD } });
+    T(s, k, { x: x + 0.35, y: cy + 0.25, w: cw - 0.7, h: 0.5, fontSize: 28, bold: true, color: RED, fontFace: LATIN });
+    T(s, t, { x: x + 0.35, y: cy + 0.85, w: cw - 0.7, h: 0.42, fontSize: 20, bold: true });
+    T(s, d, { x: x + 0.35, y: cy + 1.35, w: cw - 0.7, h: 0.75, fontSize: 16, color: SUB });
+  });
+  T(s, "訓練規模：48 幀片段 · 256×256 解析度 · 500k 步 · 64 顆 TPU 訓練兩天多", { x: M, y: 6.0, w: CW, h: 0.28, fontSize: 14, color: SUB });
+}
 
-// 8 all pixels
-{const s=slide(8); title(s,"Method - Efficient Dense Tracking of All Pixels");
- bullets(s,["Efficient dense dynamic correspondence：所有像素，static and dynamic","Naive approach：O(T²HW) queries，the majority are not required",
-  "Algorithm 1：occupancy grid G",["only initiates new tracks from unvisited pixels",1],["each full-video track marks the pixels it visibly passes through as visited",1],["adaptive speedup 5–15×",1],
-  "Figure 4：",["MegaSaM、π³：pure reconstruction → swan repeated、flower fails",1],["SpatialTrackerV2：tracks from one frame → gaps",1],["D4RT：full 4D representation, all pixels",1]],{x:0.45,y:1.0,w:3.85,h:4.25,fs:12.5});
- img(s,"fig4.png",4.4,1.25,5.3,4.1); cite(s);}
+// ───────────── 7 統一解碼（五任務查詢矩陣） ─────────────
+{
+  const s = slide(7); head(s, 7, "統一解碼", "調整查詢組合即解鎖五大任務");
+  const bd = c => [{ type: "none" }, { type: "none" }, { pt: c === INK ? 1.25 : 0.75, color: c }, { type: "none" }];
+  const hd = (t, color) => ({ text: t, options: { bold: true, color: color || SUB, fontSize: 15, border: bd(INK) } });
+  const c = (t, o) => ({ text: t, options: Object.assign({ border: bd(RULE) }, o) });
+  const mono = (t, color) => c(t, { fontFace: MONO, color: color || INK });
+  const rows = [
+    [hd("下游任務"), hd("(u, v)"), hd("t_src"), hd("t_tgt", RED), hd("t_cam", BLUE), hd("核心幾何推導")],
+    [c("3D 點追蹤", { bold: true }), c("固定點"), c("固定幀"), mono("1 … T", RED), mono("= t_tgt", BLUE), c("直接輸出跨時間 3D 軌跡", { color: SUB })],
+    [c("全局點雲", { bold: true }), c("全像素"), mono("1 … T"), mono("= t_src", RED), c("固定參考幀", { color: BLUE }), c("免去用含噪相機位姿做座標轉換", { color: SUB })],
+    [c("深度圖", { bold: true }), c("全像素"), mono("i"), mono("i", RED), mono("i", BLUE), c("保留輸出座標的 Z 分量", { color: SUB })],
+    [c("相機外參", { bold: true }), c("稀疏網格"), mono("i"), mono("i", RED), mono("i 與 j", BLUE), c("Umeyama（3×3 SVD）求剛體變換", { color: SUB })],
+    [c("相機內參", { bold: true }), c("稀疏網格"), mono("i"), mono("i", RED), mono("i", BLUE), c("針孔模型反推焦距，取中位數", { color: SUB })],
+  ];
+  s.addTable(rows, { x: M, y: 1.75, w: CW, colW: [1.85, 1.45, 1.1, 1.4, 1.6, 4.733], fontFace: FONT, fontSize: 17, color: INK, rowH: [0.55, 0.62, 0.62, 0.62, 0.62, 0.62], valign: "middle", margin: [0.03, 0.14, 0.03, 0.14] });
+  T(s, "整理自論文 Table 1", { x: M, y: 5.5, w: 5, h: 0.28, fontSize: 14, color: SUB });
+  rect(s, { x: M, y: 5.95, w: 0.07, h: 0.5, fill: { color: BLUE } });
+  T(s, "設計亮點：完全不需獨立的 Camera Head，由純粹幾何關係直接反推內外參。", { x: M + 0.25, y: 5.95, w: CW - 0.25, h: 0.5, fontSize: 20, bold: true, color: BLUE, valign: "middle" });
+}
 
-// 9 speed
-{const s=slide(9); title(s,"Experiments - 速度");
- img(s,"fig3.png",0.25,0.95,5.7,4.2);
- bullets(s,["Figure 3：200+ FPS pose estimation（A100），accuracy 也最高","9× faster than VGGT、100× faster than MegaSaM","Table 3：Max. track count @ target FPS",["60 FPS：D4RT 550，STv2 29，DELTA 0",1],["24 FPS：D4RT 1,570，STv2 84，DELTA 5",1],
-  "論文：18–300× faster than others","部落格：1 分鐘影片，一顆 TPU 約 5 秒","lightweight decoder + trivial parallelism → inference scales linearly with the number of points"],{x:5.95,y:1.0,w:3.8,h:4.25,fs:12});
- cite(s);}
+// ───────────── 8 全像素密集追蹤（左文 35%・右圖 65%） ─────────────
+{
+  const s = slide(8); head(s, 8, "全像素密集追蹤", "佔用網格加速 5–15 倍且無空洞");
+  const LW = 4.0;
+  [["STEP 01 · 消除冗餘", "避開暴力 O(T²HW) 的全點對查詢。"], ["STEP 02 · 佔用網格 G", "只從未造訪像素發起新軌跡，沿途標記已造訪。"], ["STEP 03 · 視覺完勝", "克服天鵝重影、花朵崩壞與遮擋缺口。"]].forEach(([k, v], i) => {
+    const y = 1.85 + i * 1.55;
+    if (i) hline(s, M, y - 0.12, LW);
+    T(s, k, { x: M, y, w: LW, h: 0.3, fontSize: 14, bold: true, color: RED, charSpacing: 1 });
+    T(s, v, { x: M, y: y + 0.38, w: LW, h: 0.95, fontSize: 18 });
+  });
+  const fx = M + LW + 0.4, fw = W - M - fx;
+  const fb = figure(s, "fig4_nocap.png", fx, 2.0, fw, 4.3, 0.15);
+  T(s, "Figure 4", { x: fx, y: fb + 0.06, w: 3, h: 0.28, fontSize: 14, color: SUB });
+}
 
-// 10 accuracy
-{const s=slide(10); title(s,"Experiments - 準確度");
- img(s,"table4.png",0.45,0.92,9.1,2.3);
- note(s,"Table 4：TAPVid-3D 3D 追蹤；上半沒給真實內參，下半有給（w/ GT intrinsics）",0.45,3.25,9.1);
- head2(s,"比較好的地方",0.45,3.55,4.4);
- bullets(s,["3D 追蹤（Table 4，有真實內參，APD3D↑）：D4RT 0.410 / 0.408 / 0.498，STv2 0.275 / 0.404 / 0.270","點雲（Table 5，Sintel L1↓）：0.768，π³ 1.139","相機（Table 6，Re10K AUC↑）：83.5，π³ 78.7"],{x:0.45,y:3.88,w:4.45,h:1.4,fs:11});
- head2(s,"沒贏的地方",5.15,3.55,4.4);
- bullets(s,["ADT、沒給真實內參：STv2 AJ 0.260 > D4RT 0.240","Bonn 深度（AbsRel↓）：π³ 0.033 < D4RT 0.036","ScanNet 旋轉誤差（RPE-R↓）：π³ 0.291 < D4RT 0.302"],{x:5.15,y:3.88,w:4.45,h:1.4,fs:11});
- cite(s);}
+// ───────────── 9 速度（KPI） ─────────────
+{
+  const s = slide(9); head(s, 9, "實驗結果：速度", "A100 突破 200 FPS，最高快上兩個量級");
+  T(s, "200+ FPS", { x: M, y: 1.6, w: CW, h: 1.45, fontSize: 96, bold: true, color: RED, align: "center", valign: "middle" });
+  T(s, "單張 A100 相機姿態估計速度，精度同時位居第一", { x: M, y: 3.1, w: CW, h: 0.45, fontSize: 20, align: "center" });
+  hline(s, 2.4, 3.85, W - 4.8);
+  const cw = CW / 4;
+  [["100×", "快於 MegaSaM", INK], ["9×", "快於 VGGT", INK], ["550 條", "60 FPS 下的 3D 軌跡\nSTv2 僅 29", BLUE], ["5 秒", "單顆 TPU 處理 1 分鐘影片", INK]].forEach(([n, l, col], i) => {
+    const x = M + i * cw;
+    T(s, n, { x, y: 4.15, w: cw, h: 0.8, fontSize: 44, bold: true, color: col, align: "center", valign: "middle" });
+    T(s, l, { x: x + 0.05, y: 5.0, w: cw - 0.1, h: 0.6, fontSize: 15, color: SUB, align: "center" });
+  });
+  T(s, "出處：Figure 3、Table 3；「5 秒」出自 DeepMind 部落格", { x: M, y: 6.1, w: CW, h: 0.28, fontSize: 14, color: SUB, align: "center" });
+}
 
-// 11 limitations & outlook
-{const s=slide(11); title(s,"Limitations & Outlook");
- head2(s,"限制（Limitations）",0.45,1.0,5.3);
- note(s,"論文正文沒有獨立的 limitation 章節，以下是我們整理的",0.45,1.32,5.3);
- bullets(s,["不是每一項都第一（ADT、Bonn、ScanNet RPE-R）","重建（reconstruction）不是生成（generation）：沒拍到的地方給不出來（我們的推論）","沒有官方 code / model；訓練用了內部資料（internal datasets）",
-  "只訓練 48 幀（frames）、256×256；長影片、高解析度（resolution）沒分析","極度劇烈的非剛性形變（non-rigid deformation）、長期遮擋（long-term occlusion）還有進步空間（知乎文章作者的看法）"],{x:0.45,y:1.62,w:5.3,h:3.6,fs:13});
- head2(s,"展望（Outlook）",6.05,1.0,3.6);
- note(s,"知乎文章作者的看法",6.05,1.32,3.6);
- bullets(s,["很有效率 → 貼近實際落地：即時（real-time）機器人感知、手機 AR","跨模態（cross-modal）：用語言查詢，例如「那個紅色盒子在第 3 秒的位置」","大量多任務影片資料 → 學到通用的 4D 場景先驗（4D scene priors）","下一步：結合語意理解（semantics）、物體實例分割（instance segmentation）"],{x:6.05,y:1.62,w:3.6,h:3.6,fs:12.5});
- note(s,ZHIHU,5.2,5.3,4.4);}
+// ───────────── 10 準確度（橫向長條） ─────────────
+{
+  const s = slide(10); head(s, 10, "實驗結果：準確度", "多項基準刷新紀錄，並客觀檢視弱項");
+  // 圖例
+  const lg = (x, col, t) => { rect(s, { x, y: 1.72, w: 0.2, h: 0.2, fill: { color: col } }); T(s, t, { x: x + 0.3, y: 1.66, w: 2.6, h: 0.3, fontSize: 14, color: SUB }); };
+  lg(8.1, RED, "D4RT"); rect(s, { x: 9.3, y: 1.72, w: 0.2, h: 0.2, fill: { color: BAR2 } }); T(s, "該項最強對照方法", { x: 9.6, y: 1.66, w: 3.1, h: 0.3, fontSize: 14, color: SUB });
+  const X0 = 3.75, BW = 6.9, bh = 0.3;
+  const groups = [
+    ["TAPVid-3D PStudio 追蹤 · APD3D ↑ · Table 4（GT 內參）", 0.6, [["D4RT", 0.498, "0.498"], ["CoTracker3 + VGGT", 0.318, "0.318"]], null],
+    ["TAPVid-3D DriveTrack 追蹤 · APD3D ↑ · Table 4（GT 內參）", 0.6, [["D4RT", 0.410, "0.410"], ["CoTracker3 + VGGT", 0.342, "0.342"]], null],
+    ["Re10K 相機姿態 · AUC ↑ · Table 6", 100, [["D4RT", 83.5, "83.5"], ["π³", 78.7, "78.7"]], "另：Sintel 點雲 L1 ↓ 0.768 vs π³ 1.139（Table 5）"],
+  ];
+  groups.forEach(([lab, max, bars, side], g) => {
+    const y = 2.1 + g * 1.3;
+    T(s, lab, { x: M, y, w: 7.5, h: 0.32, fontSize: 17, bold: true });
+    if (side) T(s, side, { x: 7.4, y: y + 0.02, w: W - M - 7.4, h: 0.3, fontSize: 14, color: SUB, align: "right" });
+    s.addShape(pres.shapes.LINE, { x: X0, y: y + 0.42, w: 0, h: 2 * bh + 0.12, line: { color: SUB, width: 1 } });
+    bars.forEach(([name, v, txt], k) => {
+      const by = y + 0.45 + k * (bh + 0.06), bw = BW * v / max, d4 = k === 0;
+      T(s, name, { x: M, y: by - 0.02, w: X0 - M - 0.2, h: bh + 0.04, fontSize: 16, color: d4 ? INK : SUB, bold: d4, valign: "middle" });
+      rect(s, { x: X0, y: by, w: bw, h: bh, fill: { color: d4 ? RED : BAR2 } });
+      T(s, txt, { x: X0 + bw + 0.12, y: by - 0.04, w: 1.2, h: bh + 0.08, fontSize: d4 ? 18 : 16, bold: d4, color: d4 ? INK : SUB, valign: "middle", fontFace: LATIN });
+    });
+  });
+  hline(s, M, 6.05, CW);
+  T(s, "未領先細項：ADT 無內參 AJ 0.240 vs STv2 0.260 · Bonn 深度 AbsRel 0.036 vs π³ 0.033 · ScanNet 旋轉誤差 0.302 vs π³ 0.291",
+    { x: M, y: 6.13, w: CW, h: 0.55, fontSize: 15, color: SUB });
+}
 
-// 12 summary
-{const s=slide(12); title(s,"Summary");
- bullets(s,["Paradigm shift：fragmented, frame-level decoding → efficient, on-demand querying",
-  "A simple yet highly scalable feedforward network：dynamic 4D scenes with temporal correspondence",
-  "Efficient, query-based decoder：independent prediction of any point’s 3D position in space and time",
-  "Avoids the bottlenecks of dense per-frame decoders → inference scales linearly with the number of points",
-  "State of the art：depth、point cloud、3D point tracking（但不是每一格都贏）",
-  "“A unified framework for the next generation of 4D perception”"],{x:0.45,y:1.05,w:9.1,h:4.1,fs:15});
- note(s,"整理自論文 Conclusion",0.45,5.3,9.1);}
+// ───────────── 11 限制與展望（2×2） ─────────────
+{
+  const s = slide(11); head(s, 11, "限制與展望", "現有技術邊界與下世代 4D 應用");
+  const gap = 0.4, cw = (CW - gap) / 2, ch = 2.1;
+  const cards = [
+    ["限制 01", SUB, "訓練限短片段", "訓練只用 48 幀、256×256；只能重建看得到的區域，不是生成模型。", true],
+    ["限制 02", SUB, "模型尚未公開", "專案頁未提供程式碼與權重，訓練含內部資料集；極端形變與長期遮擋待突破。", true],
+    ["展望 01", RED, "貼近即時落地", "高效率架構支援即時機器人空間感知與手機 AR。", false],
+    ["展望 02", BLUE, "跨模態語意演進", "未來可結合語意分割與自然語言點查詢。", false],
+  ];
+  cards.forEach(([k, col, t, d, lim], i) => {
+    const x = M + (i % 2) * (cw + gap), y = 1.8 + Math.floor(i / 2) * (ch + 0.3);
+    rect(s, { x, y, w: cw, h: ch, fill: { color: lim ? CARD : WHITE }, line: lim ? { type: "none" } : { color: RULE, width: 0.75 } });
+    T(s, k, { x: x + 0.35, y: y + 0.28, w: cw - 0.7, h: 0.3, fontSize: 14, bold: true, color: col, charSpacing: 1 });
+    T(s, t, { x: x + 0.35, y: y + 0.62, w: cw - 0.7, h: 0.45, fontSize: 22, bold: true });
+    T(s, d, { x: x + 0.35, y: y + 1.17, w: cw - 0.7, h: 0.8, fontSize: 16, color: SUB });
+  });
+}
 
-pres.writeFile({fileName:OUT}).then(()=>console.log("wrote",OUT));
+// ───────────── 12 總結與提問（深色） ─────────────
+{
+  const s = slide(12, true);
+  T(s, "總結", { x: M, y: 1.5, w: CW, h: 0.35, fontSize: 16, bold: true, color: RED, align: "center", charSpacing: 4 });
+  T(s, "以單一按需查詢介面，\n開啟下世代 4D 感知架構", { x: 1.2, y: 2.0, w: W - 2.4, h: 1.3, fontSize: 38, bold: true, color: WHITE, align: "center", valign: "middle" });
+  T(s, "單次全域編碼 · 線性擴展解碼 · 速度精度雙領先", { x: M, y: 3.45, w: CW, h: 0.45, fontSize: 20, color: ON_DARK, align: "center" });
+  rect(s, { x: W / 2 - 0.4, y: 4.2, w: 0.8, h: 0.05, fill: { color: RED } });
+  T(s, "感謝聆聽 · 歡迎提問", { x: M, y: 4.5, w: CW, h: 0.5, fontSize: 24, color: WHITE, align: "center" });
+  T(s, "Zhang et al., CVPR 2026 Best Paper · arXiv:2512.08924 · d4rt-paper.github.io", { x: M, y: 6.4, w: CW, h: 0.3, fontSize: 14, color: ON_DARK2, align: "center" });
+}
+
+// 存檔後把英文字型（a:latin）從微軟正黑體改成 Arial，中文（a:ea）維持微軟正黑體
+async function fixFonts(buf) {
+  const zip = await JSZip.loadAsync(buf);
+  for (const name of Object.keys(zip.files).filter(n => /^ppt\/slides\/slide\d+\.xml$/.test(n))) {
+    const xml = await zip.file(name).async("string");
+    zip.file(name, xml.replace(/<a:latin typeface="Microsoft JhengHei"/g, `<a:latin typeface="${LATIN}"`));
+  }
+  return zip.generateAsync({ type: "nodebuffer", compression: "DEFLATE" });
+}
+pres.write({ outputType: "nodebuffer" }).then(fixFonts).then(b => { fs.writeFileSync(OUT, b); console.log("wrote", OUT); });
